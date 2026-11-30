@@ -4,7 +4,7 @@ Donate link: http://xylusthemes.com/
 Tags: facebook, events, import, calendar, facebook event
 Requires at least: 6.0
 Requires PHP: 5.3
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 1.9.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -169,7 +169,7 @@ You can use `[facebook_events]` for display in-built facebook events list.
 
 = 1.9.2 =
 * FIXED: Classic Editor support and bug fix for event description formatting.
-* IMPROVEMENT: Enhanced security and permission checks in Facebook OAuth authorization flow.
+* SECURITY: Hardened permission checks in Facebook OAuth authorization flow. Reported by Hacksparr0w.
 * IMPROVEMENT: Added pagination in feed to fetch all events synchronously with profile/people URL support.( Pro )
 
 = 1.9.1 =
