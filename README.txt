@@ -2,10 +2,10 @@
 Contributors: xylus, dharm1025, Rajat1192
 Donate link: http://xylusthemes.com/
 Tags: facebook, events, import, calendar, facebook event
-Requires at least: 6.0
-Requires PHP: 5.3
+Requires at least: 5.8
+Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 1.9.2
+Stable tag: 1.9.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,9 +167,14 @@ You can use `[facebook_events]` for display in-built facebook events list.
 
 == Changelog ==
 
+= 1.9.3 =
+* SECURITY: Hardened sanitization, escaping, capability, nonce, IDOR, SSRF, and rate-limiting checks across imports, admin settings, AJAX handlers, and templates.
+* SECURITY: Added separate opt-in uninstall options for deleting plugin settings and imported events.
+* IMPROVEMENT: Migrated remaining cURL/filesystem calls to WordPress HTTP and Filesystem APIs and ensured PHP 7.4+ compatibility.
+
 = 1.9.2 =
 * FIXED: Classic Editor support and bug fix for event description formatting.
-* SECURITY: Hardened permission checks in Facebook OAuth authorization flow. Reported by Hacksparr0w.
+* SECURITY: Hardened permission checks in Facebook OAuth authorization flow. Reported by Robert Bou Poveda (aka Hacksparr0w).
 * IMPROVEMENT: Added pagination in feed to fetch all events synchronously with profile/people URL support.( Pro )
 
 = 1.9.1 =
