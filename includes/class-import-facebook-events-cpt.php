@@ -273,7 +273,7 @@ class Import_Facebook_Events_Cpt {
 	public function render_event_meta_boxes( $post ) {
 
 		// Use nonce for verification.
-		wp_nonce_field( IFE_PLUGIN_DIR, 'ife_event_metabox_nonce' );
+		wp_nonce_field( 'ife_save_event_meta', 'ife_event_metabox_nonce' );
 
 		$start_hour     = get_post_meta( $post->ID, 'event_start_hour', true );
 		$start_minute   = get_post_meta( $post->ID, 'event_start_minute', true );
@@ -519,7 +519,12 @@ class Import_Facebook_Events_Cpt {
 	 */
 	public function save_event_meta_boxes( $post_id, $post ) {
 		// Verify the nonce before proceeding.
-		if ( ! isset( $_POST['ife_event_metabox_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ife_event_metabox_nonce'] ) ), IFE_PLUGIN_DIR ) ) { // input var okay;.
+		if ( ! isset( $_POST['ife_event_metabox_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ife_event_metabox_nonce'] ) ), 'ife_save_event_meta' ) ) { // input var okay;.
+			return $post_id;
+		}
+
+		// Can't save revisions or autosaves.
+		if ( wp_is_post_revision( $post_id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return $post_id;
 		}
 
@@ -528,52 +533,58 @@ class Import_Facebook_Events_Cpt {
 			return $post_id;
 		}
 
-		// can't save if auto save.
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+		// Check if facebook_events post type then save it.
+		if ( ! $post || $post->post_type !== $this->event_posttype ) {
 			return $post_id;
 		}
 
-		// check if team then save it.
-		if ( $post->post_type !== $this->event_posttype ) {
-			return $post_id;
-		}
-
-		$postdata = array_map( 'sanitize_text_field', array_map( 'wp_unslash', $_POST ) ); // input var okay;.
+		$allowed_hours     = array( '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12' );
+		$allowed_minutes   = array( '00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55' );
+		$allowed_meridians = array( 'am', 'pm' );
 
 		// Event Date & time Details.
-		$event_start_date     = isset( $postdata['event_start_date'] ) ? $postdata['event_start_date'] : '';
-		$event_end_date       = isset( $postdata['event_end_date'] ) ? $postdata['event_end_date'] : '';
-		$event_start_hour     = isset( $postdata['event_start_hour'] ) ? $postdata['event_start_hour'] : '';
-		$event_start_minute   = isset( $postdata['event_start_minute'] ) ? $postdata['event_start_minute'] : '';
-		$event_start_meridian = isset( $postdata['event_start_meridian'] ) ? $postdata['event_start_meridian'] : '';
-		$event_end_hour       = isset( $postdata['event_end_hour'] ) ? $postdata['event_end_hour'] : '';
-		$event_end_minute     = isset( $postdata['event_end_minute'] ) ? $postdata['event_end_minute'] : '';
-		$event_end_meridian   = isset( $postdata['event_end_meridian'] ) ? $postdata['event_end_meridian'] : '';
+		$event_start_date     = isset( $_POST['event_start_date'] ) ? sanitize_text_field( wp_unslash( $_POST['event_start_date'] ) ) : '';
+		$event_end_date       = isset( $_POST['event_end_date'] ) ? sanitize_text_field( wp_unslash( $_POST['event_end_date'] ) ) : '';
+		$raw_start_hour       = isset( $_POST['event_start_hour'] ) ? sanitize_text_field( wp_unslash( $_POST['event_start_hour'] ) ) : '';
+		$raw_start_minute     = isset( $_POST['event_start_minute'] ) ? sanitize_text_field( wp_unslash( $_POST['event_start_minute'] ) ) : '';
+		$raw_start_meridian   = isset( $_POST['event_start_meridian'] ) ? sanitize_text_field( wp_unslash( $_POST['event_start_meridian'] ) ) : '';
+		$raw_end_hour         = isset( $_POST['event_end_hour'] ) ? sanitize_text_field( wp_unslash( $_POST['event_end_hour'] ) ) : '';
+		$raw_end_minute       = isset( $_POST['event_end_minute'] ) ? sanitize_text_field( wp_unslash( $_POST['event_end_minute'] ) ) : '';
+		$raw_end_meridian     = isset( $_POST['event_end_meridian'] ) ? sanitize_text_field( wp_unslash( $_POST['event_end_meridian'] ) ) : '';
+
+		$event_start_hour     = in_array( $raw_start_hour, $allowed_hours, true ) ? $raw_start_hour : '01';
+		$event_start_minute   = in_array( $raw_start_minute, $allowed_minutes, true ) ? $raw_start_minute : '00';
+		$event_start_meridian = in_array( $raw_start_meridian, $allowed_meridians, true ) ? $raw_start_meridian : 'am';
+		$event_end_hour       = in_array( $raw_end_hour, $allowed_hours, true ) ? $raw_end_hour : '01';
+		$event_end_minute     = in_array( $raw_end_minute, $allowed_minutes, true ) ? $raw_end_minute : '00';
+		$event_end_meridian   = in_array( $raw_end_meridian, $allowed_meridians, true ) ? $raw_end_meridian : 'am';
 
 		$start_time = $event_start_date . ' ' . $event_start_hour . ':' . $event_start_minute . ' ' . $event_start_meridian;
 		$end_time   = $event_end_date . ' ' . $event_end_hour . ':' . $event_end_minute . ' ' . $event_end_meridian;
 		$start_ts   = strtotime( $start_time );
 		$end_ts     = strtotime( $end_time );
 
-		// Venue Deatails.
-		$venue_name    = isset( $postdata['venue_name'] ) ? $postdata['venue_name'] : '';
-		$venue_address = isset( $postdata['venue_address'] ) ? $postdata['venue_address'] : '';
-		$venue_city    = isset( $postdata['venue_city'] ) ? $postdata['venue_city'] : '';
-		$venue_state   = isset( $postdata['venue_state'] ) ? $postdata['venue_state'] : '';
-		$venue_country = isset( $postdata['venue_country'] ) ? $postdata['venue_country'] : '';
-		$venue_zipcode = isset( $postdata['venue_zipcode'] ) ? $postdata['venue_zipcode'] : '';
-		$venue_lat     = isset( $postdata['venue_lat'] ) ? $postdata['venue_lat'] : '';
-		$venue_lon     = isset( $postdata['venue_lon'] ) ? $postdata['venue_lon'] : '';
-		$venue_url     = isset( $postdata['venue_url'] ) ? esc_url( $postdata['venue_url'] ) : '';
+		// Venue Details.
+		$venue_name    = isset( $_POST['venue_name'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_name'] ) ) : '';
+		$venue_address = isset( $_POST['venue_address'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_address'] ) ) : '';
+		$venue_city    = isset( $_POST['venue_city'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_city'] ) ) : '';
+		$venue_state   = isset( $_POST['venue_state'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_state'] ) ) : '';
+		$venue_country = isset( $_POST['venue_country'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_country'] ) ) : '';
+		$venue_zipcode = isset( $_POST['venue_zipcode'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_zipcode'] ) ) : '';
+		$raw_lat       = isset( $_POST['venue_lat'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_lat'] ) ) : '';
+		$raw_lon       = isset( $_POST['venue_lon'] ) ? sanitize_text_field( wp_unslash( $_POST['venue_lon'] ) ) : '';
+		$venue_lat     = ( '' !== $raw_lat && is_numeric( $raw_lat ) ) ? (string) floatval( $raw_lat ) : '';
+		$venue_lon     = ( '' !== $raw_lon && is_numeric( $raw_lon ) ) ? (string) floatval( $raw_lon ) : '';
+		$venue_url     = isset( $_POST['venue_url'] ) ? esc_url_raw( wp_unslash( $_POST['venue_url'] ) ) : '';
 
-		// Oraganizer Deatails.
-		$organizer_name  = isset( $postdata['organizer_name'] ) ? $postdata['organizer_name'] : '';
-		$organizer_email = isset( $postdata['organizer_email'] ) ? $postdata['organizer_email'] : '';
-		$organizer_phone = isset( $postdata['organizer_phone'] ) ? $postdata['organizer_phone'] : '';
-		$organizer_url   = isset( $postdata['organizer_url'] ) ? esc_url( $postdata['organizer_url'] ) : '';
+		// Organizer Details.
+		$organizer_name  = isset( $_POST['organizer_name'] ) ? sanitize_text_field( wp_unslash( $_POST['organizer_name'] ) ) : '';
+		$organizer_email = isset( $_POST['organizer_email'] ) ? sanitize_email( wp_unslash( $_POST['organizer_email'] ) ) : '';
+		$organizer_phone = isset( $_POST['organizer_phone'] ) ? sanitize_text_field( wp_unslash( $_POST['organizer_phone'] ) ) : '';
+		$organizer_url   = isset( $_POST['organizer_url'] ) ? esc_url_raw( wp_unslash( $_POST['organizer_url'] ) ) : '';
 
-		// Event Source Link
-		$ife_event_link   = isset( $postdata['ife_event_link'] ) ? esc_url( $postdata['ife_event_link'] ) : '';
+		// Event Source Link.
+		$ife_event_link = isset( $_POST['ife_event_link'] ) ? esc_url_raw( wp_unslash( $_POST['ife_event_link'] ) ) : '';
 
 		// Save Event Data.
 		// Date & Time.
@@ -633,7 +644,7 @@ class Import_Facebook_Events_Cpt {
 				$start_date = get_post_meta( $post_id, 'event_start_date', true );
 				if ( ! empty( $start_date ) ) {
 					$start_date = strtotime( $start_date );
-					echo esc_attr( gmdate( 'F j, Y', $start_date ) );
+					echo esc_html( gmdate( 'F j, Y', $start_date ) );
 				} else {
 					echo '-';
 				}
@@ -690,12 +701,22 @@ class Import_Facebook_Events_Cpt {
 
 		$atts = (array) $atts;
 		/* integers */
-		$atts['paged']          = isset($atts['paged']) ? absint($atts['paged']) : 1;
-		$atts['posts_per_page'] = isset($atts['posts_per_page']) ? absint($atts['posts_per_page']) : '';
-		$atts['col']            = isset($atts['col']) ? absint($atts['col']) : '2';
+		$max_posts_per_page     = absint( apply_filters( 'ife_max_posts_per_page', 100 ) );
+		if ( $max_posts_per_page < 1 ) {
+			$max_posts_per_page = 100;
+		}
+		$atts['paged']          = isset( $atts['paged'] ) ? min( 1000, max( 1, absint( $atts['paged'] ) ) ) : 1;
+		$atts['posts_per_page'] = ( isset( $atts['posts_per_page'] ) && '' !== $atts['posts_per_page'] && is_numeric( $atts['posts_per_page'] ) ) ? min( $max_posts_per_page, max( 1, absint( $atts['posts_per_page'] ) ) ) : '';
+		$atts['col']            = isset( $atts['col'] ) ? absint( $atts['col'] ) : '2';
 
 		/* yes/no flags */
 		$atts['ajaxpagi']    = (isset($atts['ajaxpagi']) && $atts['ajaxpagi'] === 'yes') ? 'yes' : 'no';
+		if ( 'yes' === $atts['ajaxpagi'] ) {
+			global $ife_events;
+			if ( ! empty( $ife_events ) && method_exists( $ife_events, 'ife_enqueue_script' ) ) {
+				$ife_events->ife_enqueue_script();
+			}
+		}
 		$atts['past_events'] = (isset($atts['past_events']) && ($atts['past_events'] === 'yes' || $atts['past_events'] === true)) ? 'yes' : '';
 
 		/* layout whitelist */
@@ -726,13 +747,14 @@ class Import_Facebook_Events_Cpt {
 
 		$current_date = current_time( 'timestamp' );
 		$ajaxpagi     = isset( $atts['ajaxpagi'] ) ? $atts['ajaxpagi'] : '';
-		if ( $ajaxpagi != 'yes' ) {
-			$paged        = ( get_query_var( 'paged' ) ? get_query_var( 'paged' ) : 1 );
+		if ( 'yes' !== $ajaxpagi ) {
+			$paged = ( get_query_var( 'paged' ) ? get_query_var( 'paged' ) : 1 );
 			if ( is_front_page() ) {
 				$paged = ( get_query_var( 'page' ) ? get_query_var( 'page' ) : 1 );
 			}
-		}else{
-			$paged  = isset( $atts['paged'] ) ? $atts['paged'] : 1;
+			$paged = min( 1000, max( 1, absint( $paged ) ) );
+		} else {
+			$paged = isset( $atts['paged'] ) ? min( 1000, max( 1, absint( $atts['paged'] ) ) ) : 1;
 		}
 		$eve_args = array(
 			'post_type'   => 'facebook_events',
@@ -911,7 +933,10 @@ class Import_Facebook_Events_Cpt {
 			$paged      = $curr_paged; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
 		$ife_options  = get_option( IFE_OPTIONS );
-		$accent_color = isset( $ife_options['accent_color'] ) ? $ife_options['accent_color'] : '#039ED7';
+		$accent_color = isset( $ife_options['accent_color'] ) ? sanitize_hex_color( $ife_options['accent_color'] ) : '';
+		if ( empty( $accent_color ) ) {
+			$accent_color = '#039ED7';
+		}
 		$direct_link  = isset( $ife_options['direct_link'] ) ? $ife_options['direct_link'] : 'no';
 		$ife_ed_image = isset( $ife_options['ife_event_default_thumbnail'] ) ? $ife_options['ife_event_default_thumbnail'] : '';
 		if ( ! ife_is_pro() ) {
@@ -919,7 +944,7 @@ class Import_Facebook_Events_Cpt {
 		}
 		ob_start();
 		?>
-		<div class="ife_archive row_grid" data-paged="<?php echo esc_attr( $paged ); ?>" data-shortcode='<?php echo wp_json_encode( $atts ); ?>'>
+		<div class="ife_archive row_grid" data-paged="<?php echo esc_attr( $paged ); ?>" data-shortcode="<?php echo esc_attr( wp_json_encode( $atts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) ); ?>">
 			<?php
 			$template_args                 = array();
 			$template_args['css_class']    = $css_class;
@@ -941,42 +966,42 @@ class Import_Facebook_Events_Cpt {
 
 				endwhile; // End of the loop.
 
-				if ( isset( $atts['ajaxpagi'] ) && $atts['ajaxpagi'] == 'yes' ) {
+				if ( isset( $atts['ajaxpagi'] ) && 'yes' === $atts['ajaxpagi'] ) {
 					if ( $facebook_events->max_num_pages > 1 ) { ?>
 							<div class="col-ife-md-12">
 								<nav class="prev-next-posts">
 									<div class="prev-posts-link alignright">
-										<?php if( $paged < $facebook_events->max_num_pages ) : ?>
-											<a href="#" class="ife-next-page" data-page="<?php echo esc_attr( $paged + 1 ); ?>"><?php esc_html_e( 'Next Events &raquo;', 'import-facebook-events' ); ?></a>
+										<?php if ( $paged < $facebook_events->max_num_pages ) : ?>
+											<a href="#" class="ife-next-page" data-page="<?php echo absint( $paged + 1 ); ?>"><?php esc_html_e( 'Next Events &raquo;', 'import-facebook-events' ); ?></a>
 										<?php endif; ?>
 									</div>
 									<div class="next-posts-link alignleft">
-										<?php if( $paged > 1 ) : ?>
-											<a href="#" class="ife-prev-page" data-page="<?php echo esc_attr( $paged - 1 ); ?>"><?php esc_html_e( '&laquo; Previous Events', 'import-facebook-events' ); ?></a>
+										<?php if ( $paged > 1 ) : ?>
+											<a href="#" class="ife-prev-page" data-page="<?php echo absint( $paged - 1 ); ?>"><?php esc_html_e( '&laquo; Previous Events', 'import-facebook-events' ); ?></a>
 										<?php endif; ?>
 									</div>
 								</nav>
 							</div>
 							<?php
-						}
-					}else{
-						if ( $facebook_events->max_num_pages > 1 ) : // custom pagination
+					}
+				} else {
+					if ( $facebook_events->max_num_pages > 1 ) : // custom pagination.
 						?>
 							<div class="col-ife-md-12">
 								<nav class="prev-next-posts">
 									<div class="prev-posts-link alignright">
-										<?php echo get_next_posts_link( 'Next Events &raquo;', $facebook_events->max_num_pages ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+										<?php echo get_next_posts_link( esc_html__( 'Next Events &raquo;', 'import-facebook-events' ), $facebook_events->max_num_pages ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 									</div>
 									<div class="next-posts-link alignleft">
-										<?php echo get_previous_posts_link( '&laquo; Previous Events' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+										<?php echo get_previous_posts_link( esc_html__( '&laquo; Previous Events', 'import-facebook-events' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 									</div>
 								</nav>
 							</div>
 						<?php
 						endif;
-					}
+				}
 				else :
-					echo esc_attr( apply_filters( 'ife_no_events_found_message', __( 'No Events are found.', 'import-facebook-events' ) ) );
+					echo esc_html( apply_filters( 'ife_no_events_found_message', __( 'No Events are found.', 'import-facebook-events' ) ) );
 			endif;
 
 				?>

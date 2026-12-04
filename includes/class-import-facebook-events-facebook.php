@@ -229,37 +229,46 @@ class Import_Facebook_Events_Facebook {
 				'client_secret' => $this->fb_app_secret,
 			);
 			$access_token_url           = add_query_arg( $args, $this->fb_graph_url . 'oauth/access_token' );
-			$access_token_response      = wp_remote_get( $access_token_url );
-			$access_token_response_body = wp_remote_retrieve_body( $access_token_response );
-			$access_token_data          = json_decode( $access_token_response_body );
-			$access_token               = ! empty( $access_token_data->access_token ) ? $access_token_data->access_token : null;
+			$access_token_response      = wp_remote_get( $access_token_url, array( 'timeout' => 15 ) );
+			$access_token               = null;
+			$access_token_data          = null;
+			if ( ! is_wp_error( $access_token_response ) ) {
+				$access_token_response_body = wp_remote_retrieve_body( $access_token_response );
+				$access_token_data          = json_decode( $access_token_response_body );
+				$access_token               = ! empty( $access_token_data->access_token ) ? sanitize_text_field( $access_token_data->access_token ) : null;
+			}
 
-			$ife_user_token_options = get_option( 'ife_user_token_options', array() );
+			$ife_user_token_options = (array) get_option( 'ife_user_token_options', array() );
 			if ( ! empty( $ife_user_token_options ) && ! empty( $access_token ) ) {
-				$authorize_status  = isset( $ife_user_token_options['authorize_status'] ) ? $ife_user_token_options['authorize_status'] : 0;
+				$authorize_status  = isset( $ife_user_token_options['authorize_status'] ) ? (int) $ife_user_token_options['authorize_status'] : 0;
 				$user_access_token = isset( $ife_user_token_options['access_token'] ) ? $ife_user_token_options['access_token'] : '';
 				if ( 1 === $authorize_status && ! empty( $user_access_token ) ) {
 
-					$args                       = array(
+					$args                  = array(
 						'input_token'  => $user_access_token,
 						'access_token' => $access_token,
 					);
-					$access_token_url           = add_query_arg( $args, $this->fb_graph_url . 'debug_token' );
-					$access_token_response      = wp_remote_get( $access_token_url );
-					$access_token_response_body = wp_remote_retrieve_body( $access_token_response );
-					$access_token_data          = json_decode( $access_token_response_body );
+					$access_token_url      = add_query_arg( $args, $this->fb_graph_url . 'debug_token' );
+					$access_token_response = wp_remote_get( $access_token_url, array( 'timeout' => 15 ) );
+					if ( ! is_wp_error( $access_token_response ) ) {
+						$access_token_response_body = wp_remote_retrieve_body( $access_token_response );
+						$access_token_data          = json_decode( $access_token_response_body );
+					} else {
+						$access_token_data = null;
+					}
 					// phpcs:ignore WordPress.PHP.StrictComparisons.LooseComparison
-					if ( ! isset( $access_token_data->error ) && 1 == $access_token_data->data->is_valid ) {
+					if ( is_object( $access_token_data ) && ! isset( $access_token_data->error ) && isset( $access_token_data->data->is_valid ) && 1 == $access_token_data->data->is_valid ) {
 						$access_token = $user_access_token;
 					} else {
 						$ife_user_token_options['authorize_status'] = 0;
 						delete_transient( $token_transient_key );
-						update_option( 'ife_user_token_options', $ife_user_token_options );
+						update_option( 'ife_user_token_options', $ife_user_token_options, false );
 					}
 				}
 			}
 			$this->fb_access_token = apply_filters( 'ife_facebook_access_token', $access_token );
-			if ( ! isset( $access_token_data->error ) && 1 == $access_token_data->data->is_valid ) {
+			// phpcs:ignore WordPress.PHP.StrictComparisons.LooseComparison
+			if ( is_object( $access_token_data ) && ! isset( $access_token_data->error ) && isset( $access_token_data->data->is_valid ) && 1 == $access_token_data->data->is_valid ) {
 				set_transient( $token_transient_key, $this->fb_access_token, DAY_IN_SECONDS );
 			}
 			return $this->fb_access_token;
@@ -347,18 +356,22 @@ class Import_Facebook_Events_Facebook {
 	 * @return object $response
 	 */
 	public function get_json_response_from_url( $url ) {
-		$transient_key = 'ife_';
-		$transient_key .= md5($url);
-		$api_response = get_transient( $transient_key );
+		$transient_key  = 'ife_';
+		$transient_key .= md5( $url );
+		$api_response   = get_transient( $transient_key );
 		if ( false === $api_response ) {
 			$args     = array( 'timeout' => 15 );
 			$response = wp_remote_get( $url, $args );
-			$response = json_decode( wp_remote_retrieve_body( $response ) );
-			if( ! isset($response->error) ){
-				// cache API response
-				$test = set_transient( $transient_key, $response, 15 * MINUTE_IN_SECONDS );
+			if ( is_wp_error( $response ) ) {
+				return false;
 			}
-			return $response;
+			$http_code = wp_remote_retrieve_response_code( $response );
+			$decoded   = json_decode( wp_remote_retrieve_body( $response ) );
+			if ( 200 === $http_code && is_object( $decoded ) && ! isset( $decoded->error ) ) {
+				// Cache valid API response.
+				set_transient( $transient_key, $decoded, 15 * MINUTE_IN_SECONDS );
+			}
+			return $decoded;
 		}
 		return $api_response;
 	}
@@ -382,18 +395,18 @@ class Import_Facebook_Events_Facebook {
 		$end_time_utc   = time();
 		$utc_offset     = '';
 
-		$facebook_id      = $facebook_event->id;
-		$post_title       = isset( $facebook_event->name ) ? $facebook_event->name : '';
-		$post_description = isset( $facebook_event->description ) ? $facebook_event->description : '';
+		$facebook_id      = sanitize_text_field( (string) $facebook_event->id );
+		$post_title       = isset( $facebook_event->name ) ? sanitize_text_field( (string) $facebook_event->name ) : '';
+		$post_description = isset( $facebook_event->description ) ? (string) $facebook_event->description : '';
 
 		$start_time = isset( $facebook_event->start_time ) ? strtotime( $ife_events->common->convert_datetime_to_db_datetime( $facebook_event->start_time ) ) : gmdate( 'Y-m-d H:i:s' );
 		$end_time   = isset( $facebook_event->end_time ) ? strtotime( $ife_events->common->convert_datetime_to_db_datetime( $facebook_event->end_time ) ) : $start_time;
 
-		$ticket_uri    = isset( $facebook_event->ticket_uri ) ? esc_url( $facebook_event->ticket_uri ) : 'https://www.facebook.com/events/' . $facebook_id;
-		$timezone      = $ife_events->common->get_utc_offset( $facebook_event->start_time );
-		$timezone_name = isset( $facebook_event->timezone ) ? $facebook_event->timezone : $timezone;
-		$cover_image   = isset( $facebook_event->cover->source ) ? $ife_events->common->clean_url( esc_url( $facebook_event->cover->source ) ) : '';
-		$category      = isset( $facebook_event->category ) ? $facebook_event->category : '';
+		$ticket_uri    = isset( $facebook_event->ticket_uri ) ? esc_url_raw( $facebook_event->ticket_uri ) : esc_url_raw( 'https://www.facebook.com/events/' . $facebook_id );
+		$timezone      = isset( $facebook_event->start_time ) ? $ife_events->common->get_utc_offset( $facebook_event->start_time ) : '';
+		$timezone_name = isset( $facebook_event->timezone ) ? sanitize_text_field( (string) $facebook_event->timezone ) : sanitize_text_field( $timezone );
+		$cover_image   = isset( $facebook_event->cover->source ) ? esc_url_raw( $ife_events->common->clean_url( $facebook_event->cover->source ) ) : '';
+		$category      = isset( $facebook_event->category ) ? sanitize_text_field( (string) $facebook_event->category ) : '';
 
 		$event_times_obj = isset( $facebook_event->event_times ) ? $facebook_event->event_times : array();
 		$event_times     = array();
@@ -418,6 +431,7 @@ class Import_Facebook_Events_Facebook {
 		}
 		
 		$post_description = $ife_events->common->ife_convert_text_to_hyperlink( $post_description );
+		$post_description = wp_kses_post( $post_description );
 
 		$xt_event = array(
 			'origin'          => 'facebook',
@@ -502,12 +516,12 @@ class Import_Facebook_Events_Facebook {
 		}
 
 		$event_organizer = array(
-			'ID'          => isset( $organizer_raw_data->id ) ? $organizer_raw_data->id : '',
-			'name'        => isset( $organizer_raw_data->name ) ? $organizer_raw_data->name : '',
+			'ID'          => isset( $organizer_raw_data->id ) ? sanitize_text_field( (string) $organizer_raw_data->id ) : '',
+			'name'        => isset( $organizer_raw_data->name ) ? sanitize_text_field( (string) $organizer_raw_data->name ) : '',
 			'description' => '',
 			'email'       => '',
-			'phone'       => isset( $organizer_raw_data->phone ) ? $organizer_raw_data->phone : '',
-			'url'         => isset( $organizer_raw_data->link ) ? $organizer_raw_data->link : '',
+			'phone'       => isset( $organizer_raw_data->phone ) ? sanitize_text_field( (string) $organizer_raw_data->phone ) : '',
+			'url'         => isset( $organizer_raw_data->link ) ? esc_url_raw( (string) $organizer_raw_data->link ) : '',
 			'image_url'   => '',
 		);
 		return $event_organizer;
@@ -524,18 +538,18 @@ class Import_Facebook_Events_Facebook {
 
 		$event_venue    = $facebook_event->place;
 		$event_location = array(
-			'ID'           => isset( $facebook_event->place->id ) ? $facebook_event->place->id : '',
-			'name'         => isset( $event_venue->name ) ? $event_venue->name : '',
+			'ID'           => isset( $facebook_event->place->id ) ? sanitize_text_field( (string) $facebook_event->place->id ) : '',
+			'name'         => isset( $event_venue->name ) ? sanitize_text_field( (string) $event_venue->name ) : '',
 			'description'  => '',
-			'address_1'    => isset( $event_venue->location->street ) ? $event_venue->location->street : '',
+			'address_1'    => isset( $event_venue->location->street ) ? sanitize_text_field( (string) $event_venue->location->street ) : '',
 			'address_2'    => '',
-			'city'         => isset( $event_venue->location->city ) ? $event_venue->location->city : '',
-			'state'        => isset( $event_venue->location->state ) ? $event_venue->location->state : '',
-			'country'      => isset( $event_venue->location->country ) ? $event_venue->location->country : '',
-			'zip'          => isset( $event_venue->location->zip ) ? $event_venue->location->zip : '',
-			'lat'          => isset( $event_venue->location->latitude ) ? $event_venue->location->latitude : '',
-			'long'         => isset( $event_venue->location->longitude ) ? $event_venue->location->longitude : '',
-			'full_address' => isset( $event_venue->location->street ) ? $event_venue->location->street : '',
+			'city'         => isset( $event_venue->location->city ) ? sanitize_text_field( (string) $event_venue->location->city ) : '',
+			'state'        => isset( $event_venue->location->state ) ? sanitize_text_field( (string) $event_venue->location->state ) : '',
+			'country'      => isset( $event_venue->location->country ) ? sanitize_text_field( (string) $event_venue->location->country ) : '',
+			'zip'          => isset( $event_venue->location->zip ) ? sanitize_text_field( (string) $event_venue->location->zip ) : '',
+			'lat'          => isset( $event_venue->location->latitude ) ? sanitize_text_field( (string) $event_venue->location->latitude ) : '',
+			'long'         => isset( $event_venue->location->longitude ) ? sanitize_text_field( (string) $event_venue->location->longitude ) : '',
+			'full_address' => isset( $event_venue->location->street ) ? sanitize_text_field( (string) $event_venue->location->street ) : '',
 			'url'          => '',
 			'image_url'    => '',
 		);

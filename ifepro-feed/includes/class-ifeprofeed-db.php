@@ -44,6 +44,9 @@ class IFEPRO_Feed_DB {
 	 * Create or update database tables.
 	 */
 	public function maybe_create_table() {
+		if ( ! is_admin() || wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		$installed_version = get_option( $this->db_version_key, '0' );
 		if ( version_compare( $installed_version, $this->db_version, '>=' ) ) {
 			return;

@@ -49,7 +49,7 @@ class IFEPRO_Feed_AJAX {
 		if ( ! wp_verify_nonce( $nonce, 'ifeprofeed_clear_cache_' . $feed_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'import-facebook-events' ) ) );
 		}
-		if ( ! $feed_id ) {
+		if ( ! $feed_id || IFEPRO_FEED_CPT !== get_post_type( $feed_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid feed ID.', 'import-facebook-events' ) ) );
 		}
 
@@ -71,7 +71,7 @@ class IFEPRO_Feed_AJAX {
 		if ( ! wp_verify_nonce( $nonce, 'ifeprofeed_clear_hard_cache' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'import-facebook-events' ) ) );
 		}
-		if ( ! $feed_id ) {
+		if ( ! $feed_id || IFEPRO_FEED_CPT !== get_post_type( $feed_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid feed ID.', 'import-facebook-events' ) ) );
 		}
 
@@ -100,13 +100,18 @@ class IFEPRO_Feed_AJAX {
 	 */
 
 	public function bg_full_fetch() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$feed_id = absint( $_POST['feed_id'] ?? 0 );
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-		$nonce   = sanitize_text_field( $_POST['nonce'] ?? '' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Background loopback authenticated via HMAC-style token with wp_salt().
+		$feed_id = absint( wp_unslash( $_POST['feed_id'] ?? 0 ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Background loopback authenticated via HMAC-style token with wp_salt().
+		$nonce    = sanitize_text_field( wp_unslash( $_POST['nonce'] ?? '' ) );
 		$expected = md5( 'ifeprofeed_full_fetch_' . $feed_id . wp_salt() );
 
 		if ( ! $feed_id || ! hash_equals( $expected, $nonce ) ) {
+			wp_die();
+		}
+
+		$feed_post = get_post( $feed_id );
+		if ( ! $feed_post || IFEPRO_FEED_CPT !== $feed_post->post_type ) {
 			wp_die();
 		}
 
@@ -146,15 +151,19 @@ class IFEPRO_Feed_AJAX {
 
 		$this->fetch_hq_batch_sync( $feed_id, $page1_events );
 
-		$cursor     = $response['cursor'] ?? '';
-		$has_more   = ! empty( $response['has_more'] ) && $cursor;
+		$cursor      = $response['cursor'] ?? '';
+		$has_more    = ! empty( $response['has_more'] ) && $cursor;
 		$scrape_page = 2;
+		$max_pages   = max( 1, absint( apply_filters( 'ife_max_import_pages', 50 ) ) );
 
-		while ( $has_more ) {
+		while ( $has_more && $scrape_page <= $max_pages ) {
+			$prev_cursor = $cursor;
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
 			$response = apply_filters( $fetch_filter, new WP_Error( 'ifeprofeed_pro_only', '' ), $meta, $cursor, $api );
 
-			if ( is_wp_error( $response ) ) break;
+			if ( is_wp_error( $response ) || ! is_array( $response ) || empty( $response['events'] ) ) {
+				break;
+			}
 
 			$page_events = $api->dedup( $response['events'] ?? array() );
 
@@ -163,7 +172,7 @@ class IFEPRO_Feed_AJAX {
 			$this->fetch_hq_batch_sync( $feed_id, $page_events );
 
 			$cursor   = $response['cursor'] ?? '';
-			$has_more = ! empty( $response['has_more'] ) && $cursor;
+			$has_more = ! empty( $response['has_more'] ) && ! empty( $cursor ) && $cursor !== $prev_cursor;
 			$scrape_page++;
 		}
 
@@ -247,6 +256,9 @@ class IFEPRO_Feed_AJAX {
 		if ( ! wp_verify_nonce( $nonce, 'ifeprofeed_admin_nonce' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'import-facebook-events' ) ) );
 		}
+		if ( ! $feed_id || IFEPRO_FEED_CPT !== get_post_type( $feed_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid feed ID.', 'import-facebook-events' ) ) );
+		}
 
 		$events = IFEPRO_Feed_API::instance()->get_events( $feed_id, true );
 		if ( is_wp_error( $events ) ) {
@@ -268,10 +280,20 @@ class IFEPRO_Feed_AJAX {
 	// -------------------------------------------------------
 
 	public function load_paginated_page() {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
-		$feed_id  = absint( $_POST['feed_id'] ?? 0 );
-		$page     = absint( $_POST['page']     ?? 1 );
-		$per_page = absint( $_POST['per_page'] ?? 12 );
+		$remote_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		if ( '' !== $remote_ip ) {
+			$rate_key   = 'ifeprofeed_ajax_rl_' . md5( $remote_ip );
+			$rate_count = absint( get_transient( $rate_key ) );
+			if ( $rate_count >= 30 ) {
+				wp_send_json_error( array( 'message' => __( 'Rate limit exceeded. Please try again shortly.', 'import-facebook-events' ) ), 429 );
+			}
+			set_transient( $rate_key, $rate_count + 1, MINUTE_IN_SECONDS );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Public read-only pagination endpoint protected by post status/type validation, bounds caps, and IP rate limit.
+		$feed_id  = absint( wp_unslash( $_POST['feed_id'] ?? 0 ) );
+		$page     = min( 1000, max( 1, absint( wp_unslash( $_POST['page'] ?? 1 ) ) ) );
+		$per_page = max( 1, min( 100, absint( wp_unslash( $_POST['per_page'] ?? 12 ) ) ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( ! $feed_id ) {
@@ -325,36 +347,55 @@ class IFEPRO_Feed_AJAX {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'import-facebook-events' ) ) );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$feed_id = absint( $_POST['feed_id'] ?? 0 );
+		$nonce = sanitize_text_field( wp_unslash( $_POST['nonce'] ?? '' ) );
+		if ( ! wp_verify_nonce( $nonce, 'ifeprofeed_admin_nonce' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'import-facebook-events' ) ) );
+		}
+
+		$feed_id = absint( wp_unslash( $_POST['feed_id'] ?? 0 ) );
+		if ( $feed_id > 0 && IFEPRO_FEED_CPT !== get_post_type( $feed_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid feed ID.', 'import-facebook-events' ) ) );
+		}
 
 		$time_filter = sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_time_filter'] ?? 'all' ) );
 		if ( 'past' === $time_filter ) {
 			$time_filter = 'current_future';
 		}
 
-		$register_label = sanitize_text_field( $_POST['_ifeprofeed_register_label'] ?? __( 'View Event', 'import-facebook-events' ) );
+		$register_label = sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_register_label'] ?? __( 'View Event', 'import-facebook-events' ) ) );
 
-		$cache_val = $_POST['_ifeprofeed_cache_duration'] ?? '1440';
+		$cache_val = sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_cache_duration'] ?? '1440' ) );
 		if ( 'custom' === $cache_val ) {
-			$custom_hours  = max( 1, absint( $_POST['_ifeprofeed_cache_duration_custom'] ?? 5 ) );
+			$custom_hours  = max( 1, absint( wp_unslash( $_POST['_ifeprofeed_cache_duration_custom'] ?? 5 ) ) );
 			$cache_minutes = $custom_hours * 60;
 		} else {
 			$cache_minutes = absint( $cache_val ) ?: 1440;
 		}
 
+		$allowed_sources = apply_filters( 'ifeprofeed_allowed_sources', array( 'event_ids', 'ical_url' ) );
+		$source_type     = sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_source_type'] ?? 'event_ids' ) );
+		if ( ! in_array( $source_type, $allowed_sources, true ) ) {
+			$source_type = 'event_ids';
+		}
+
+		$allowed_layouts = apply_filters( 'ifeprofeed_allowed_layouts', array( 'card-grid', 'list' ) );
+		$layout          = sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_layout'] ?? 'card-grid' ) );
+		if ( ! in_array( $layout, $allowed_layouts, true ) ) {
+			$layout = 'card-grid';
+		}
+
 		$posted_meta = array(
-			'source_type'     => sanitize_text_field( $_POST['_ifeprofeed_source_type'] ?? 'page_id' ),
-			'page_id'         => sanitize_text_field( $_POST['_ifeprofeed_page_id']     ?? '' ),
-			'group_id'        => sanitize_text_field( $_POST['_ifeprofeed_group_id']    ?? '' ),
-			'event_ids'       => sanitize_text_field( $_POST['_ifeprofeed_event_ids']   ?? '' ),
-			'ical_url'        => sanitize_text_field( $_POST['_ifeprofeed_ical_url']    ?? '' ),
+			'source_type'     => $source_type,
+			'page_id'         => sanitize_textarea_field( wp_unslash( $_POST['_ifeprofeed_page_id'] ?? '' ) ),
+			'group_id'        => sanitize_textarea_field( wp_unslash( $_POST['_ifeprofeed_group_id'] ?? '' ) ),
+			'event_ids'       => sanitize_textarea_field( wp_unslash( $_POST['_ifeprofeed_event_ids'] ?? '' ) ),
+			'ical_url'        => sanitize_textarea_field( wp_unslash( $_POST['_ifeprofeed_ical_url'] ?? '' ) ),
 			'time_filter'     => $time_filter,
 			'cache_duration'  => $cache_minutes,
 			'pagination_type' => sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_pagination_type'] ?? 'ajax' ) ),
-			'per_page'        => absint( $_POST['_ifeprofeed_per_page'] ?? 12 ),
-			'layout'          => sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_layout'] ?? 'card-grid' ) ),
-			'columns'         => absint( $_POST['_ifeprofeed_columns'] ?? 3 ),
+			'per_page'        => max( 1, min( 100, absint( wp_unslash( $_POST['_ifeprofeed_per_page'] ?? 12 ) ) ) ),
+			'layout'          => $layout,
+			'columns'         => max( 1, min( 4, absint( wp_unslash( $_POST['_ifeprofeed_columns'] ?? 3 ) ) ) ),
 			'show_image'      => ! empty( $_POST['_ifeprofeed_show_image'] ),
 			'show_date'       => ! empty( $_POST['_ifeprofeed_show_date'] ),
 			'show_venue'      => ! empty( $_POST['_ifeprofeed_show_venue'] ),
@@ -369,26 +410,32 @@ class IFEPRO_Feed_AJAX {
 			'register_label'  => $register_label,
 			'hide_online'     => ! empty( $_POST['_ifeprofeed_hide_online'] ),
 			'start_date'      => sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_start_date'] ?? '' ) ),
-			'end_date'        => sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_end_date']   ?? '' ) ),
+			'end_date'        => sanitize_text_field( wp_unslash( $_POST['_ifeprofeed_end_date'] ?? '' ) ),
 			'category_id'     => '',
 			'tag_query'       => '',
 			'tags_filter'     => '',
 			'is_preview'      => true,
 			'feed_id'         => $feed_id,
 		);
-		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
-		// Fallback: if source fields empty, pull from saved meta
+		// Fallback: if source fields empty, pull from saved meta.
 		if ( $feed_id ) {
 			$saved = IFEPRO_Feed_API::instance()->get_feed_meta( $feed_id );
-			if ( 'page_id'    === $posted_meta['source_type'] && empty( $posted_meta['page_id'] ) )    $posted_meta['page_id']    = $saved['page_id']    ?? '';
-			if ( 'group_id'   === $posted_meta['source_type'] && empty( $posted_meta['group_id'] ) )   $posted_meta['group_id']   = $saved['group_id']   ?? '';
-			if ( 'event_ids'  === $posted_meta['source_type'] && empty( $posted_meta['event_ids'] ) )  $posted_meta['event_ids']  = $saved['event_ids']  ?? '';
-			if ( 'ical_url'   === $posted_meta['source_type'] && empty( $posted_meta['ical_url'] ) )   $posted_meta['ical_url']   = $saved['ical_url']   ?? '';
+			if ( 'page_id' === $posted_meta['source_type'] && empty( $posted_meta['page_id'] ) ) {
+				$posted_meta['page_id'] = $saved['page_id'] ?? '';
+			}
+			if ( 'group_id' === $posted_meta['source_type'] && empty( $posted_meta['group_id'] ) ) {
+				$posted_meta['group_id'] = $saved['group_id'] ?? '';
+			}
+			if ( 'event_ids' === $posted_meta['source_type'] && empty( $posted_meta['event_ids'] ) ) {
+				$posted_meta['event_ids'] = $saved['event_ids'] ?? '';
+			}
+			if ( 'ical_url' === $posted_meta['source_type'] && empty( $posted_meta['ical_url'] ) ) {
+				$posted_meta['ical_url'] = $saved['ical_url'] ?? '';
+			}
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$is_full_preview = ! empty( $_POST['is_full_preview'] ) && 'true' === $_POST['is_full_preview'];
+		$is_full_preview = ! empty( $_POST['is_full_preview'] ) && 'true' === sanitize_text_field( wp_unslash( $_POST['is_full_preview'] ) );
 
 		$events = IFEPRO_Feed_API::instance()->fetch_preview_events( $posted_meta );
 

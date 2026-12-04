@@ -22,7 +22,7 @@ if ( ! ife_is_pro() ) {
 		<div class="ife-inner-main-section">
 			<div class="ife-inner-section-1" >
 				<span class="ife-title-text" >
-					<?php esc_attr_e( 'Import by', 'import-facebook-events' ); ?>
+					<?php esc_html_e( 'Import by', 'import-facebook-events' ); ?>
 					<span class="ife-tooltip">
 						<div>
 							<svg viewBox="0 0 20 20" fill="#000" xmlns="http://www.w3.org/2000/svg" class="ife-circle-question-mark">
@@ -54,10 +54,10 @@ if ( ! ife_is_pro() ) {
 			<div class="ife-inner-section-2">
 				<label for="cleanup_post_type">
 					<select name="facebook_import_by" id="facebook_import_by">
-						<option value="facebook_event_id"><?php esc_attr_e( 'Facebook Event ID', 'import-facebook-events' ); ?></option>
-						<option value="facebook_organization"><?php esc_attr_e( 'Facebook Page', 'import-facebook-events' ); ?></option>
+						<option value="facebook_event_id"><?php esc_html_e( 'Facebook Event ID', 'import-facebook-events' ); ?></option>
+						<option value="facebook_organization"><?php esc_html_e( 'Facebook Page', 'import-facebook-events' ); ?></option>
 						<?php if ( ! empty( $user_fb_pages ) ) { ?>
-							<option value="my_pages"><?php esc_attr_e( 'My Pages', 'import-facebook-events' ); ?></option>
+							<option value="my_pages"><?php esc_html_e( 'My Pages', 'import-facebook-events' ); ?></option>
 						<?php } ?>
 					</select>
 				</label>
@@ -66,7 +66,7 @@ if ( ! ife_is_pro() ) {
 
 		<div class="ife-inner-main-section facebook_eventid_wrapper" >
 			<div class="ife-inner-section-1" >
-				<span class="ife-title-text" ><?php esc_attr_e( 'Facebook Event IDs', 'import-facebook-events' ); ?></span>
+				<span class="ife-title-text" ><?php esc_html_e( 'Facebook Event IDs', 'import-facebook-events' ); ?></span>
 			</div>
 			<div class="ife-inner-section-2">
 				<textarea name="facebook_event_ids" class="facebook_event_ids" placeholder="<?php esc_attr_e( 'One event ID per line, ( Eg. Event ID for https://www.facebook.com/events/123456789/ is "123456789" ).', 'import-facebook-events' ); ?>" rows="5" cols="52"></textarea>
@@ -75,12 +75,12 @@ if ( ! ife_is_pro() ) {
 
 		<div class="ife-inner-main-section facebook_page_wrapper" style="display: none;" >
 			<div class="ife-inner-section-1" >
-				<span class="ife-title-text" ><?php esc_attr_e( 'Page username / ID to fetch events from', 'import-facebook-events' ); ?></span>
+				<span class="ife-title-text" ><?php esc_html_e( 'Page username / ID to fetch events from', 'import-facebook-events' ); ?></span>
 			</div>
 			<div class="ife-inner-section-2">
 				<input class="ife_text facebook_page_username" name="facebook_page_username" type="text" <?php echo esc_attr( $disabled ); ?>/>
 				<span class="ife_small">
-					<?php esc_attr_e( ' Eg. username for https://www.facebook.com/xylusinfo/ is "xylusinfo".', 'import-facebook-events' ); ?>
+					<?php esc_html_e( ' Eg. username for https://www.facebook.com/xylusinfo/ is "xylusinfo".', 'import-facebook-events' ); ?>
 				</span>
 				<?php do_action( 'ife_render_pro_notice' ); ?>
 			</div>
@@ -88,21 +88,21 @@ if ( ! ife_is_pro() ) {
 
 		<div class="ife-inner-main-section facebook_account_wrapper" style="display: none;" >
 			<div class="ife-inner-section-1" >
-				<span class="ife-title-text" ><?php esc_attr_e( 'My Pages', 'import-facebook-events' ); ?></span>
+				<span class="ife-title-text" ><?php esc_html_e( 'My Pages', 'import-facebook-events' ); ?></span>
 			</div>
 			<div class="ife-inner-section-2">
 				<?php if ( ! empty( $user_fb_pages ) ) { ?>
 					<select name="my_page" class="my_page" required="required" <?php echo esc_attr( $disabled ); ?>>
-						<option value=""><?php esc_attr_e( 'Select Page', 'import-facebook-events' ); ?></option>
+						<option value=""><?php esc_html_e( 'Select Page', 'import-facebook-events' ); ?></option>
 						<?php
 						foreach ( $user_fb_pages as $pkey => $pvalue ) {
-							echo '<option value="' . esc_attr( $pkey ) . '">' . esc_attr( $pvalue['name'] ) . '</option>';
+							echo '<option value="' . esc_attr( $pkey ) . '">' . esc_html( $pvalue['name'] ) . '</option>';
 						}
 						?>
 					</select>
 				<?php } ?>
 				<span class="ife_small">
-					<?php esc_attr_e( 'Select Page for import events from it.', 'import-facebook-events' ); ?>
+					<?php esc_html_e( 'Select Page for import events from it.', 'import-facebook-events' ); ?>
 				</span>
 				<?php do_action( 'ife_render_pro_notice' ); ?>
 			</div>
@@ -110,7 +110,7 @@ if ( ! ife_is_pro() ) {
 
 		<div class="ife-inner-main-section import_type_wrapper"  >
 			<div class="ife-inner-section-1" >
-				<span class="ife-title-text" ><?php esc_attr_e( 'Import type', 'import-facebook-events' ); ?></span>
+				<span class="ife-title-text" ><?php esc_html_e( 'Import type', 'import-facebook-events' ); ?></span>
 			</div>
 			<div class="ife-inner-section-2">
 				<?php $ife_events->common->render_import_type(); ?>
@@ -123,12 +123,12 @@ if ( ! ife_is_pro() ) {
 
 		<div class="ife-inner-main-section"  >
 			<div class="ife-inner-section-1" >
-				<span class="ife-title-text" ><?php esc_attr_e( 'Author', 'import-facebook-events' ); ?></span>
+				<span class="ife-title-text" ><?php esc_html_e( 'Author', 'import-facebook-events' ); ?></span>
 			</div>
 			<div class="ife-inner-section-2">
-				<?php wp_dropdown_users( array( 'show_option_none' => esc_attr__( 'Select Author','import-facebook-events'), 'name' => 'event_author', 'option_none_value' => get_current_user_id() ) ); ?>
+				<?php wp_dropdown_users( array( 'show_option_none' => esc_html__( 'Select Author', 'import-facebook-events' ), 'name' => 'event_author', 'option_none_value' => get_current_user_id() ) ); ?>
 				<span class="ife_small">
-					<?php esc_attr_e( 'Select event author for imported events. Default event author is current loggedin user.', 'import-facebook-events' ); ?>
+					<?php esc_html_e( 'Select event author for imported events. Default event author is current loggedin user.', 'import-facebook-events' ); ?>
 				</span>
 			</div>
 		</div>

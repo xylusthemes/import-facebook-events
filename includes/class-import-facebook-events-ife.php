@@ -236,8 +236,8 @@ class Import_Facebook_Events_IFE {
 			$timezone_name        = isset( $centralize_array['timezone_name'] ) ? sanitize_text_field(  $centralize_array['timezone_name'] ) : '';
 
 			// Venue Deatails.
-			$address_1     = isset( $venue_array['address_1'] ) ? $venue_array['address_1'] : '';
 			$venue_array   = isset( $centralize_array['location'] ) ? $centralize_array['location'] : array();
+			$address_1     = isset( $venue_array['address_1'] ) ? $venue_array['address_1'] : '';
 			$venue_name    = isset( $venue_array['name'] ) ? sanitize_text_field( $venue_array['name'] ) : '';
 			$venue_address = isset( $venue_array['full_address'] ) ? sanitize_text_field( $venue_array['full_address'] ) : sanitize_text_field( $address_1 );
 			$venue_city    = isset( $venue_array['city'] ) ? sanitize_text_field( $venue_array['city'] ) : '';
@@ -247,14 +247,14 @@ class Import_Facebook_Events_IFE {
 
 			$venue_lat = isset( $venue_array['lat'] ) ? sanitize_text_field( $venue_array['lat'] ) : '';
 			$venue_lon = isset( $venue_array['long'] ) ? sanitize_text_field( $venue_array['long'] ) : '';
-			$venue_url = isset( $venue_array['url'] ) ? esc_url( $venue_array['url'] ) : '';
+			$venue_url = isset( $venue_array['url'] ) ? esc_url_raw( $venue_array['url'] ) : '';
 
 			// Oraganizer Deatails.
 			$organizer_array = isset( $centralize_array['organizer'] ) ? $centralize_array['organizer'] : array();
 			$organizer_name  = isset( $organizer_array['name'] ) ? sanitize_text_field( $organizer_array['name'] ) : '';
-			$organizer_email = isset( $organizer_array['email'] ) ? sanitize_text_field( $organizer_array['email'] ) : '';
+			$organizer_email = isset( $organizer_array['email'] ) ? sanitize_email( $organizer_array['email'] ) : '';
 			$organizer_phone = isset( $organizer_array['phone'] ) ? sanitize_text_field( $organizer_array['phone'] ) : '';
-			$organizer_url   = isset( $organizer_array['url'] ) ? sanitize_text_field( $organizer_array['url'] ) : '';
+			$organizer_url   = isset( $organizer_array['url'] ) ? esc_url_raw( $organizer_array['url'] ) : '';
 			
 			//is online event
 			if( isset( $centralize_array['is_online'] ) && $centralize_array['is_online'] == true ){
@@ -293,7 +293,7 @@ class Import_Facebook_Events_IFE {
 			update_post_meta( $inserted_event_id, 'organizer_phone', $organizer_phone );
 			update_post_meta( $inserted_event_id, 'organizer_url', $organizer_url );
 
-			update_post_meta( $inserted_event_id, 'ife_event_link', esc_url( $ticket_uri ) );
+			update_post_meta( $inserted_event_id, 'ife_event_link', esc_url_raw( $ticket_uri ) );
 			update_post_meta( $inserted_event_id, 'ife_event_origin', $event_args['import_origin'] );
 
 			if ( $is_exitsing_event ) {

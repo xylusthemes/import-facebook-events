@@ -10,18 +10,18 @@ $shortcode_table->prepare_items();
 
 <div class="ife-xylus-promo-wrapper">
     <div class="ife-xylus-promo-header">
-        <h2><?php esc_attr_e( '🎉 Try Our New Plugin – Easy Events Calendar', 'import-facebook-events' ); ?></h2>
-        <p><?php esc_attr_e( 'A modern, clean and powerful way to display events. Includes calendar view, search, filters, pagination, and tons of settings. And it’s 100% FREE!', 'import-facebook-events' ); ?></p>
+        <h2><?php esc_html_e( '🎉 Try Our New Plugin – Easy Events Calendar', 'import-facebook-events' ); ?></h2>
+        <p><?php esc_html_e( 'A modern, clean and powerful way to display events. Includes calendar view, search, filters, pagination, and tons of settings. And it’s 100% FREE!', 'import-facebook-events' ); ?></p>
     </div>
     <div class="ife-xylus-main-inner-container">
         <div>
             <ul class="ife-xylus-feature-list">
-                <li><?php esc_attr_e( '✅ Full Calendar Monthly View', 'import-facebook-events' ); ?></li>
-                <li><?php esc_attr_e( '🔍 Event Search & Filter Support', 'import-facebook-events' ); ?></li>
-                <li><?php esc_attr_e( '📅 Pagination & Multiple Layouts', 'import-facebook-events' ); ?></li>
-                <li><?php esc_attr_e( '⚙️ Tons of Settings for Customization', 'import-facebook-events' ); ?></li>
-                <li><?php esc_attr_e( '🎨 Frontend Styling Options', 'import-facebook-events' ); ?></li>
-                <li><?php esc_attr_e( '💯 100% Free Plugin', 'import-facebook-events' ); ?></li>
+                <li><?php esc_html_e( '✅ Full Calendar Monthly View', 'import-facebook-events' ); ?></li>
+                <li><?php esc_html_e( '🔍 Event Search & Filter Support', 'import-facebook-events' ); ?></li>
+                <li><?php esc_html_e( '📅 Pagination & Multiple Layouts', 'import-facebook-events' ); ?></li>
+                <li><?php esc_html_e( '⚙️ Tons of Settings for Customization', 'import-facebook-events' ); ?></li>
+                <li><?php esc_html_e( '🎨 Frontend Styling Options', 'import-facebook-events' ); ?></li>
+                <li><?php esc_html_e( '💯 100% Free Plugin', 'import-facebook-events' ); ?></li>
             </ul>
             <?php
                 $plugin_slug = 'xylus-events-calendar';
@@ -65,7 +65,7 @@ $shortcode_table->prepare_items();
 </div>
 <div class="ife_container">
     <div class="ife_row">
-    <h3 class="setting_bar"><?php esc_attr_e( 'Facebook Shortcodes', 'import-facebook-events' ); ?></h3>
+    <h3 class="setting_bar"><?php esc_html_e( 'Facebook Shortcodes', 'import-facebook-events' ); ?></h3>
         <?php $shortcode_table->display(); ?>
     </div>
 </div>

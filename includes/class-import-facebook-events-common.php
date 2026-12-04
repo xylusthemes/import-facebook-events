@@ -45,6 +45,8 @@ class Import_Facebook_Events_Common {
 	public function convert_description( $post_description ) {
 		global $ife_events;
 
+		$post_description = wp_kses_post( $post_description );
+
 		if ( ! function_exists( 'is_plugin_active' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
@@ -128,6 +130,9 @@ class Import_Facebook_Events_Common {
 	 * Redirect after activate the plugin.
 	 */
 	public function ife_redirect_after_activation() {
+		if ( ! is_admin() || wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		if ( get_option( 'ife_plugin_activated' ) ) {
 			delete_option( 'ife_plugin_activated' );
 			wp_safe_redirect( admin_url( 'admin.php?page=facebook_import&tab=ife_setup_wizard' ) );
@@ -142,16 +147,24 @@ class Import_Facebook_Events_Common {
 	 * @return void
 	 */
 	public function ife_render_terms_by_plugin() {
-		// Check nonce.
+		// Check nonce and capability.
 		check_ajax_referer( 'ife_admin_js_nonce', 'security' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( -1, 403 );
+		}
 		global $ife_events;
 		$event_taxonomy     = '';
 		$event_tag_taxonomy = '';
-		$event_plugin = isset( $_POST['event_plugin'] ) ? sanitize_text_field( wp_unslash( $_POST['event_plugin'] ) ) : 'ife'; // input var okay.
-		$taxo_cats    = isset( $_POST['taxo_cats'] ) ? explode( ',', sanitize_text_field( wp_unslash( $_POST ['taxo_cats'] ) ) ) : array(); // input var okay.
-		$taxo_tags    = isset( $_POST['taxo_tags'] ) ? explode( ',', sanitize_text_field( wp_unslash( $_POST['taxo_tags'] ) ) ) : array(); // input var okay.
+		$event_plugin       = isset( $_POST['event_plugin'] ) ? sanitize_key( wp_unslash( $_POST['event_plugin'] ) ) : 'ife';
+		$taxo_cats          = isset( $_POST['taxo_cats'] ) ? explode( ',', sanitize_text_field( wp_unslash( $_POST['taxo_cats'] ) ) ) : array();
+		$taxo_tags          = isset( $_POST['taxo_tags'] ) ? explode( ',', sanitize_text_field( wp_unslash( $_POST['taxo_tags'] ) ) ) : array();
 
-		if ( ! empty( $event_plugin ) ) {
+		$active_plugins = array_keys( $this->get_active_supported_event_plugins() );
+		if ( ! in_array( $event_plugin, $active_plugins, true ) || ! isset( $ife_events->$event_plugin ) || ! is_object( $ife_events->$event_plugin ) ) {
+			wp_die();
+		}
+
+		if ( method_exists( $ife_events->$event_plugin, 'get_taxonomy' ) ) {
 			$event_taxonomy = $ife_events->$event_plugin->get_taxonomy();
 		}
 
@@ -159,7 +172,7 @@ class Import_Facebook_Events_Common {
 		 * Import into tag Supported plugins.
 		 */
 		$tag_supported_plugins = apply_filters( 'ife_tag_supported_plugins', array( 'ife', 'em', 'tec' ) );
-		if ( in_array( $event_plugin, $tag_supported_plugins, true ) ) {
+		if ( in_array( $event_plugin, $tag_supported_plugins, true ) && method_exists( $ife_events->$event_plugin, 'get_tag_taxonomy' ) ) {
 			$event_tag_taxonomy = $ife_events->$event_plugin->get_tag_taxonomy();
 		}
 
@@ -175,7 +188,7 @@ class Import_Facebook_Events_Common {
 			<?php if ( ife_is_pro() ) { ?>
 				<div style="width: 45%;">
 					<strong style="display: block;margin-bottom: 5px;">
-						<?php esc_attr_e( 'Event Categories:', 'import-facebook-events' ); ?>
+						<?php esc_html_e( 'Event Categories:', 'import-facebook-events' ); ?>
 					</strong>
 					<?php
 					$taxo_cats = array_map( 'absint', $taxo_cats );
@@ -183,7 +196,7 @@ class Import_Facebook_Events_Common {
 					?>
 					<select name="event_cats[]" class="ife_taxo_tag_multiple_select"  style="width: 100%;" multiple>
 						<?php foreach ( $terms as $term ) { ?>
-							<option value="<?php echo esc_attr( $term->term_id ); ?>" <?php echo( ( in_array( $term->term_id, $taxo_cats, true ) ) ? 'selected="selected"' : '' ); ?> ><?php echo esc_attr( $term->name ); ?></option>
+							<option value="<?php echo esc_attr( $term->term_id ); ?>" <?php echo( ( in_array( $term->term_id, $taxo_cats, true ) ) ? 'selected="selected"' : '' ); ?> ><?php echo esc_html( $term->name ); ?></option>
 						<?php } ?>
 					</select>
 				</div>
@@ -205,12 +218,12 @@ class Import_Facebook_Events_Common {
 			if ( in_array( $event_plugin, $tag_supported_plugins, true ) ) { ?>
 				<div style="width: 45%;" >
 					<strong style="display: block;margin: 5px 0px;">
-						<?php esc_attr_e( 'Event Tags:', 'import-facebook-events' ); ?>
+						<?php esc_html_e( 'Event Tags:', 'import-facebook-events' ); ?>
 					</strong>
 					<select name="event_tags[]"  class="ife_taxo_tag_multiple_select" style="width: 100%;" multiple>
 						<?php foreach ( $tag_terms as $tag_term ) { ?>
 							<option value="<?php echo esc_attr( $tag_term->term_id ); ?>" <?php echo( ( in_array( $tag_term->term_id, $taxo_tags, true ) ) ? 'selected="selected"' : '' ); ?> >
-								<?php echo esc_attr( $tag_term->name ); ?>
+								<?php echo esc_html( $tag_term->name ); ?>
 							</option>
 						<?php } ?>
 					</select>
@@ -284,17 +297,17 @@ class Import_Facebook_Events_Common {
 	 * @since  1.0.0
 	 * @return array
 	 */
-	public function ife_convert_text_to_hyperlink( $post_description = '' ){
-		if( !empty( $post_description ) ){
+	public function ife_convert_text_to_hyperlink( $post_description = '' ) {
+		if ( ! empty( $post_description ) ) {
 
 			$url_pattern = '/\b(https?:\/\/[^\s()<>]+(?:\([\w\d]+\)|([^[:punct:]\s]|\/)))/i';
-			
-			// Replace URLs with clickable links
-			$post_description = preg_replace($url_pattern, '<a href="$0" target="_blank" title="$0">$0</a>', $post_description);
-	
-			$search  = ['  ', '_ ', ' _'];
-			$replace = ['<br />', '<br />', '<br />'];
-			$post_description = str_replace($search, $replace, $post_description);
+
+			// Replace URLs with clickable links.
+			$post_description = preg_replace( $url_pattern, '<a href="$0" target="_blank" rel="noopener noreferrer" title="$0">$0</a>', $post_description );
+
+			$search           = array( '  ', '_ ', ' _' );
+			$replace          = array( '<br />', '<br />', '<br />' );
+			$post_description = str_replace( $search, $replace, $post_description );
 		}
 		return $post_description;
 	}
@@ -321,17 +334,21 @@ class Import_Facebook_Events_Common {
 	 * @param array  $source_data Schedule Data.
 	 * @param string $source_title Schedule title.
 	 */
-	public function get_source_data( $source_data = array(), $source_title = '' ){
-		if( $source_data['import_by'] == 'ical_url' ){
-			$source = '<a href="' . $source_data['ical_url'] . '" target="_blank" >ICal URL</a>';
-		}elseif( $source_data['import_by'] == 'facebook_organization' ){
-			$source = '<a href="https://facebook.com/' . $source_data['page_username'] . '" target="_blank" >' . $source_title . '</a>';
-		}elseif( $source_data['import_by'] == 'facebook_group' ){
-			$source = '<a href="https://facebook.com/groups/' . $source_data['facebook_group_id'] . '" target="_blank" >' . $source_title . '</a>';
-		}elseif( $source_data['import_by'] == 'outlook_calendar' ){
-			$source = 'Microsoft Outlook '. $source_title;
-		}else{
-			$source = '<a href="#">No Data Found</a>';
+	public function get_source_data( $source_data = array(), $source_title = '' ) {
+		$import_by = isset( $source_data['import_by'] ) ? $source_data['import_by'] : '';
+		if ( 'ical_url' === $import_by ) {
+			$ical_url = isset( $source_data['ical_url'] ) ? $source_data['ical_url'] : '';
+			$source   = '<a href="' . esc_url( $ical_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'ICal URL', 'import-facebook-events' ) . '</a>';
+		} elseif ( 'facebook_organization' === $import_by ) {
+			$page_username = isset( $source_data['page_username'] ) ? $source_data['page_username'] : '';
+			$source        = '<a href="' . esc_url( 'https://facebook.com/' . rawurlencode( $page_username ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $source_title ) . '</a>';
+		} elseif ( 'facebook_group' === $import_by ) {
+			$group_id = isset( $source_data['facebook_group_id'] ) ? $source_data['facebook_group_id'] : '';
+			$source   = '<a href="' . esc_url( 'https://facebook.com/groups/' . rawurlencode( $group_id ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $source_title ) . '</a>';
+		} elseif ( 'outlook_calendar' === $import_by ) {
+			$source = esc_html( 'Microsoft Outlook ' . $source_title );
+		} else {
+			$source = '<a href="#">' . esc_html__( 'No Data Found', 'import-facebook-events' ) . '</a>';
 		}
 		return $source;
 	}
@@ -346,8 +363,9 @@ class Import_Facebook_Events_Common {
 	 */
 	public function setup_featured_image_to_event( $event_id, $image_url = '' ) {
 
-		if ( empty( $image_url ) ) {
-			return;
+		$image_url = esc_url_raw( $image_url );
+		if ( empty( $image_url ) || ! wp_http_validate_url( $image_url ) ) {
+			return new WP_Error( 'image_sideload_failed', __( 'Invalid image URL', 'import-facebook-events' ) );
 		}
 		$event = get_post( $event_id );
 		if ( empty( $event ) ) {
@@ -567,7 +585,7 @@ class Import_Facebook_Events_Common {
 		global $ife_events;
 		$import_result     = array();
 		$import_origin     = isset( $event_args['import_origin'] ) ? $event_args['import_origin'] : '';
-		$event_import_into = isset( $event_args['import_into'] ) ? $event_args['import_into'] : '';
+		$event_import_into = isset( $event_args['import_into'] ) ? sanitize_key( $event_args['import_into'] ) : '';
 
 		if ( empty( $event_import_into ) ) {
 			if ( 'facebook_tec' === $import_origin ) {
@@ -579,11 +597,91 @@ class Import_Facebook_Events_Common {
 			}
 		}
 
-		if ( ! empty( $event_import_into ) ) {
+		if ( is_array( $centralize_array ) ) {
+			$centralize_array = $this->sanitize_centralize_array( $centralize_array );
+		}
+
+		if ( ! empty( $event_import_into ) && isset( $ife_events->$event_import_into ) && is_object( $ife_events->$event_import_into ) && method_exists( $ife_events->$event_import_into, 'import_event' ) ) {
 			$import_result = $ife_events->$event_import_into->import_event( $centralize_array, $event_args );
 		}
 
 		return $import_result;
+	}
+
+	/**
+	 * Sanitize centralized event data before importing into destination post types.
+	 *
+	 * @since  1.9.2
+	 * @param  array $centralize_array Centralized event data.
+	 * @return array
+	 */
+	public function sanitize_centralize_array( $centralize_array ) {
+		if ( ! is_array( $centralize_array ) ) {
+			return array();
+		}
+
+		if ( isset( $centralize_array['ID'] ) ) {
+			$centralize_array['ID'] = sanitize_text_field( (string) $centralize_array['ID'] );
+		}
+		if ( isset( $centralize_array['name'] ) ) {
+			$centralize_array['name'] = sanitize_text_field( (string) $centralize_array['name'] );
+		}
+		if ( isset( $centralize_array['description'] ) ) {
+			$centralize_array['description'] = wp_kses_post( (string) $centralize_array['description'] );
+		}
+		if ( isset( $centralize_array['url'] ) ) {
+			$centralize_array['url'] = esc_url_raw( (string) $centralize_array['url'] );
+		}
+		if ( isset( $centralize_array['image_url'] ) ) {
+			$centralize_array['image_url'] = esc_url_raw( (string) $centralize_array['image_url'] );
+		}
+		if ( isset( $centralize_array['category'] ) ) {
+			$centralize_array['category'] = sanitize_text_field( (string) $centralize_array['category'] );
+		}
+		if ( isset( $centralize_array['timezone'] ) ) {
+			$centralize_array['timezone'] = sanitize_text_field( (string) $centralize_array['timezone'] );
+		}
+		if ( isset( $centralize_array['timezone_name'] ) ) {
+			$centralize_array['timezone_name'] = sanitize_text_field( (string) $centralize_array['timezone_name'] );
+		}
+
+		if ( ! empty( $centralize_array['location'] ) && is_array( $centralize_array['location'] ) ) {
+			$loc_text_fields = array( 'ID', 'name', 'address_1', 'address_2', 'city', 'state', 'country', 'zip', 'lat', 'long', 'full_address' );
+			foreach ( $loc_text_fields as $field ) {
+				if ( isset( $centralize_array['location'][ $field ] ) ) {
+					$centralize_array['location'][ $field ] = sanitize_text_field( (string) $centralize_array['location'][ $field ] );
+				}
+			}
+			if ( isset( $centralize_array['location']['description'] ) ) {
+				$centralize_array['location']['description'] = wp_kses_post( (string) $centralize_array['location']['description'] );
+			}
+			foreach ( array( 'url', 'image_url' ) as $url_field ) {
+				if ( isset( $centralize_array['location'][ $url_field ] ) ) {
+					$centralize_array['location'][ $url_field ] = esc_url_raw( (string) $centralize_array['location'][ $url_field ] );
+				}
+			}
+		}
+
+		if ( ! empty( $centralize_array['organizer'] ) && is_array( $centralize_array['organizer'] ) ) {
+			foreach ( array( 'ID', 'name', 'phone' ) as $field ) {
+				if ( isset( $centralize_array['organizer'][ $field ] ) ) {
+					$centralize_array['organizer'][ $field ] = sanitize_text_field( (string) $centralize_array['organizer'][ $field ] );
+				}
+			}
+			if ( isset( $centralize_array['organizer']['description'] ) ) {
+				$centralize_array['organizer']['description'] = wp_kses_post( (string) $centralize_array['organizer']['description'] );
+			}
+			if ( isset( $centralize_array['organizer']['email'] ) ) {
+				$centralize_array['organizer']['email'] = sanitize_email( (string) $centralize_array['organizer']['email'] );
+			}
+			foreach ( array( 'url', 'image_url' ) as $url_field ) {
+				if ( isset( $centralize_array['organizer'][ $url_field ] ) ) {
+					$centralize_array['organizer'][ $url_field ] = esc_url_raw( (string) $centralize_array['organizer'][ $url_field ] );
+				}
+			}
+		}
+
+		return $centralize_array;
 	}
 
 	/**
@@ -851,9 +949,9 @@ class Import_Facebook_Events_Common {
 	 * @return boolean
 	 */
 	public function has_authorized_user_token() {
-		$ife_user_token_options = get_option( 'ife_user_token_options', array() );
+		$ife_user_token_options = (array) get_option( 'ife_user_token_options', array() );
 		if ( ! empty( $ife_user_token_options ) ) {
-			$authorize_status = isset( $ife_user_token_options['authorize_status'] ) ? $ife_user_token_options['authorize_status'] : 0;
+			$authorize_status = isset( $ife_user_token_options['authorize_status'] ) ? (int) $ife_user_token_options['authorize_status'] : 0;
 			$access_token     = isset( $ife_user_token_options['access_token'] ) ? $ife_user_token_options['access_token'] : '';
 			if ( 1 === $authorize_status && ! empty( $access_token ) ) {
 				return true;
@@ -869,6 +967,9 @@ class Import_Facebook_Events_Common {
 	 * @return void
 	 */
 	public function ife_check_for_minimum_pro_version() {
+		if ( ! is_admin() || wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		if ( defined( 'IFEPRO_VERSION' ) ) {
 			if ( version_compare( IFEPRO_VERSION, IFE_MIN_PRO_VERSION, '<' ) ) {
 				global $ife_warnings;
@@ -884,10 +985,13 @@ class Import_Facebook_Events_Common {
 	 * @return void
 	 */
 	public function ife_check_if_access_token_invalidated() {
+		if ( ! is_admin() || wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		global $ife_warnings;
-		$ife_user_token_options = get_option( 'ife_user_token_options', array() );
+		$ife_user_token_options = (array) get_option( 'ife_user_token_options', array() );
 		if ( ! empty( $ife_user_token_options ) ) {
-			$authorize_status = isset( $ife_user_token_options['authorize_status'] ) ? $ife_user_token_options['authorize_status'] : 0;
+			$authorize_status = isset( $ife_user_token_options['authorize_status'] ) ? (int) $ife_user_token_options['authorize_status'] : 0;
 			if ( 0 === $authorize_status ) {
 				$settings_url = esc_url( admin_url( 'admin.php?page=facebook_import&tab=settings' ) );
 				$ife_warnings[] = sprintf(
@@ -1201,17 +1305,17 @@ class Import_Facebook_Events_Common {
 	 * @since 1.1
 	 * @return void
 	 */
-	function ife_render_common_header( $page_title  ){
+	function ife_render_common_header( $page_title ) {
 		?>
 		<div class="ife-header" >
 			<div class="ife-container" >
 				<div class="ife-header-content" >
-					<span style="font-size:18px;"><?php esc_attr_e('Dashboard','import-facebook-events'); ?></span>
+					<span style="font-size:18px;"><?php esc_html_e( 'Dashboard', 'import-facebook-events' ); ?></span>
 					<span class="spacer"></span>
-					<span class="page-name"><?php echo esc_attr( $page_title ); ?></span></span>
+					<span class="page-name"><?php echo esc_html( $page_title ); ?></span></span>
 					<div class="header-actions" >
 						<span class="round">
-							<a href="<?php echo esc_url( 'https://docs.xylusthemes.com/docs/import-facebook-events/' ); ?>" target="_blank">
+							<a href="<?php echo esc_url( 'https://docs.xylusthemes.com/docs/import-facebook-events/' ); ?>" target="_blank" rel="noopener noreferrer">
 								<svg viewBox="0 0 20 20" fill="#000000" height="20px" xmlns="http://www.w3.org/2000/svg" class="ife-circle-question-mark">
 									<path fill-rule="evenodd" clip-rule="evenodd" d="M1.6665 10.0001C1.6665 5.40008 5.39984 1.66675 9.99984 1.66675C14.5998 1.66675 18.3332 5.40008 18.3332 10.0001C18.3332 14.6001 14.5998 18.3334 9.99984 18.3334C5.39984 18.3334 1.6665 14.6001 1.6665 10.0001ZM10.8332 13.3334V15.0001H9.1665V13.3334H10.8332ZM9.99984 16.6667C6.32484 16.6667 3.33317 13.6751 3.33317 10.0001C3.33317 6.32508 6.32484 3.33341 9.99984 3.33341C13.6748 3.33341 16.6665 6.32508 16.6665 10.0001C16.6665 13.6751 13.6748 16.6667 9.99984 16.6667ZM6.6665 8.33341C6.6665 6.49175 8.15817 5.00008 9.99984 5.00008C11.8415 5.00008 13.3332 6.49175 13.3332 8.33341C13.3332 9.40251 12.6748 9.97785 12.0338 10.538C11.4257 11.0695 10.8332 11.5873 10.8332 12.5001H9.1665C9.1665 10.9824 9.9516 10.3806 10.6419 9.85148C11.1834 9.43642 11.6665 9.06609 11.6665 8.33341C11.6665 7.41675 10.9165 6.66675 9.99984 6.66675C9.08317 6.66675 8.33317 7.41675 8.33317 8.33341H6.6665Z" fill="currentColor"></path>
 								</svg>
@@ -1230,30 +1334,30 @@ class Import_Facebook_Events_Common {
 	 * @since 1.1
 	 * @return void
 	 */
-	function ife_render_common_footer(){
+	function ife_render_common_footer() {
 		?>
 			<div id="ife-footer-links" >
 				<div class="ife-footer">
-					<div><?php esc_attr_e( 'Made with ♥ by the Xylus Themes','import-facebook-events'); ?></div>
+					<div><?php esc_html_e( 'Made with ♥ by the Xylus Themes', 'import-facebook-events' ); ?></div>
 					<div class="ife-links" >
-						<a href="<?php echo esc_url( 'https://xylusthemes.com/support/' ); ?>" target="_blank" ><?php esc_attr_e( 'Support','import-facebook-events'); ?></a>
+						<a href="<?php echo esc_url( 'https://xylusthemes.com/support/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support', 'import-facebook-events' ); ?></a>
 						<span>/</span>
-						<a href="<?php echo esc_url( 'https://docs.xylusthemes.com/docs/import-facebook-events' ); ?>" target="_blank" ><?php esc_attr_e( 'Docs','import-facebook-events'); ?></a>
+						<a href="<?php echo esc_url( 'https://docs.xylusthemes.com/docs/import-facebook-events' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Docs', 'import-facebook-events' ); ?></a>
 						<span>/</span>
-						<a href="<?php echo esc_url( admin_url( 'plugin-install.php?s=xylus&tab=search&type=term' ) ); ?>" ><?php esc_attr_e( 'Free Plugins','import-facebook-events'); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'plugin-install.php?s=xylus&tab=search&type=term' ) ); ?>" ><?php esc_html_e( 'Free Plugins', 'import-facebook-events' ); ?></a>
 					</div>
 					<div class="ife-social-links">
-						<a href="<?php echo esc_url( 'https://www.facebook.com/xylusinfo/' ); ?>" target="_blank" >
+						<a href="<?php echo esc_url( 'https://www.facebook.com/xylusinfo/' ); ?>" target="_blank" rel="noopener noreferrer">
 							<svg class="ife-facebook">
 								<path fill="currentColor" d="M16 8.05A8.02 8.02 0 0 0 8 0C3.58 0 0 3.6 0 8.05A8 8 0 0 0 6.74 16v-5.61H4.71V8.05h2.03V6.3c0-2.02 1.2-3.15 3-3.15.9 0 1.8.16 1.8.16v1.98h-1c-1 0-1.31.62-1.31 1.27v1.49h2.22l-.35 2.34H9.23V16A8.02 8.02 0 0 0 16 8.05Z"></path>
 							</svg>
 						</a>
-						<a href="<?php echo esc_url( 'https://www.linkedin.com/company/xylus-consultancy-service-xcs-/' ); ?>" target="_blank" >
+						<a href="<?php echo esc_url( 'https://www.linkedin.com/company/xylus-consultancy-service-xcs-/' ); ?>" target="_blank" rel="noopener noreferrer">
 							<svg class="ife-linkedin">
 								<path fill="currentColor" d="M14 1H1.97C1.44 1 1 1.47 1 2.03V14c0 .56.44 1 .97 1H14a1 1 0 0 0 1-1V2.03C15 1.47 14.53 1 14 1ZM5.22 13H3.16V6.34h2.06V13ZM4.19 5.4a1.2 1.2 0 0 1-1.22-1.18C2.97 3.56 3.5 3 4.19 3c.65 0 1.18.56 1.18 1.22 0 .66-.53 1.19-1.18 1.19ZM13 13h-2.1V9.75C10.9 9 10.9 8 9.85 8c-1.1 0-1.25.84-1.25 1.72V13H6.53V6.34H8.5v.91h.03a2.2 2.2 0 0 1 1.97-1.1c2.1 0 2.5 1.41 2.5 3.2V13Z"></path>
 							</svg>
 						</a>
-						<a href="<?php echo esc_url( 'https://x.com/XylusThemes" target="_blank' ); ?>" target="_blank" >
+						<a href="<?php echo esc_url( 'https://x.com/XylusThemes' ); ?>" target="_blank" rel="noopener noreferrer">
 							<svg class="ife-twitter" width="24" height="24" viewBox="0 0 24 24">
 								<circle cx="12" cy="12" r="12" fill="currentColor"></circle>
 								<g>
@@ -1261,7 +1365,7 @@ class Import_Facebook_Events_Common {
 								</g>
 							</svg>
 						</a>
-						<a href="<?php echo esc_url( 'https://www.youtube.com/@xylussupport7784' ); ?>" target="_blank" >
+						<a href="<?php echo esc_url( 'https://www.youtube.com/@xylussupport7784' ); ?>" target="_blank" rel="noopener noreferrer">
 							<svg class="ife-youtube">
 								<path fill="currentColor" d="M16.63 3.9a2.12 2.12 0 0 0-1.5-1.52C13.8 2 8.53 2 8.53 2s-5.32 0-6.66.38c-.71.18-1.3.78-1.49 1.53C0 5.2 0 8.03 0 8.03s0 2.78.37 4.13c.19.75.78 1.3 1.5 1.5C3.2 14 8.51 14 8.51 14s5.28 0 6.62-.34c.71-.2 1.3-.75 1.49-1.5.37-1.35.37-4.13.37-4.13s0-2.81-.37-4.12Zm-9.85 6.66V5.5l4.4 2.53-4.4 2.53Z"></path>
 							</svg>
@@ -1269,7 +1373,7 @@ class Import_Facebook_Events_Common {
 					</div>
 				</div>
 			</div>
-		<?php   
+		<?php
 	}
 
 	/**
@@ -1439,7 +1543,7 @@ function ife_aioec_active() {
  */
 function get_ife_template( $template_name, $args = array(), $template_path = 'import-facebook-events', $default_path = '' ) {
 	if ( $args && is_array( $args ) ) {
-		extract( $args ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract
+		extract( $args, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract
 	}
 	include locate_ife_template( $template_name, $template_path, $default_path );
 }
@@ -1508,11 +1612,12 @@ function get_ife_template_part( $slug, $name = '', $template_path = 'import-face
  */
 function ife_get_inprogress_import() {
 	global $wpdb;
-	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
-	$batches = $wpdb->get_results( "SELECT * FROM {$wpdb->options} WHERE option_name LIKE '%ife_import_batch_%' ORDER BY option_id ASC" ); // db call ok; no-cache ok.
+	$like_batch = '%' . $wpdb->esc_like( 'ife_import_batch_' ) . '%';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$batches = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id ASC", $like_batch ) ); // db call ok; no-cache ok.
 	if ( is_multisite() ) {
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
-		$batches = $wpdb->get_results( "SELECT * FROM {$wpdb->sitemeta} WHERE meta_key LIKE '%ife_import_batch_%' ORDER BY meta_id ASC" ); // db call ok; no-cache ok.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$batches = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s ORDER BY meta_id ASC", $like_batch ) ); // db call ok; no-cache ok.
 	}
 	return $batches;
 }

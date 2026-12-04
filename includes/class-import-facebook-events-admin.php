@@ -102,6 +102,16 @@ class Import_Facebook_Events_Admin {
 	 * @return void
 	 */
 	public function enqueue_admin_scripts( $hook ) {
+		$current_screen   = get_current_screen();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$current_page     = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$is_plugin_screen = 'facebook_import' === $current_page || ( $current_screen && ( 'toplevel_page_facebook_import' === $current_screen->id || false !== strpos( $current_screen->id, 'facebook_import' ) ) );
+		$is_event_editor  = $current_screen && 'facebook_events' === $current_screen->post_type && in_array( $hook, array( 'post.php', 'post-new.php' ), true );
+
+		if ( ! $is_plugin_screen && ! $is_event_editor ) {
+			return;
+		}
+
 		$js_dir = IFE_PLUGIN_URL . 'assets/js/';
 		wp_register_script( 'import-facebook-events', $js_dir . 'import-facebook-events-admin.js', array( 'jquery', 'jquery-ui-core', 'jquery-ui-datepicker', 'wp-color-picker' ), IFE_VERSION, true );
 		$params = array(
@@ -110,12 +120,12 @@ class Import_Facebook_Events_Admin {
 		wp_localize_script( 'import-facebook-events', 'ife_ajax', $params );
 		wp_enqueue_script( 'import-facebook-events' );
 
-		if( isset( $_GET['tab'] ) && esc_attr( sanitize_text_field( wp_unslash( $_GET['tab'] ) ) ) == 'ife_setup_wizard' ){ // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			wp_register_script( 'ife-wizard-js', $js_dir . 'wizard.js',  array( 'jquery', 'jquery-ui-core' ), IFE_VERSION, true  );
+		if ( isset( $_GET['tab'] ) && 'ife_setup_wizard' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			wp_register_script( 'ife-wizard-js', $js_dir . 'wizard.js', array( 'jquery', 'jquery-ui-core' ), IFE_VERSION, false );
 			wp_enqueue_script( 'ife-wizard-js' );
 		}
 	}
-	
+
 	/**
 	 * Check if WP-Cron is enabled
 	 *
@@ -127,9 +137,16 @@ class Import_Facebook_Events_Admin {
 	 */
 	public function ife_wp_cron_check() {
 		global $ife_errors;
-		
+
+		if ( ! is_admin() || wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! is_admin() || empty($_GET['page']) || empty($_GET['tab']) || $_GET['page'] !== 'facebook_import' || $_GET['tab']  !== 'scheduled' ) {
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+		if ( 'facebook_import' !== $page || 'scheduled' !== $tab ) {
 			return;
 		}
 
@@ -219,25 +236,25 @@ class Import_Facebook_Events_Admin {
 													<div class="var-tabs var-tabs--item-horizontal var-tabs--layout-horizontal-padding">
 														<div class="var-tabs__tab-wrap var-tabs--layout-horizontal">
 															<a href="?page=facebook_import&tab=facebook" class="var-tab <?php echo $active_tab == 'facebook' ? 'var-tab--active' : 'var-tab--inactive'; ?>">
-																<span class="tab-label"><?php esc_attr_e( 'Import', 'import-facebook-events' ); ?></span>
+																<span class="tab-label"><?php esc_html_e( 'Import', 'import-facebook-events' ); ?></span>
 															</a>
 															<a href="?page=facebook_import&tab=ics" class="var-tab <?php echo $active_tab == 'ics' ? 'var-tab--active' : 'var-tab--inactive'; ?>">
-																<span class="tab-label"><?php esc_attr_e( 'ICS Import', 'import-facebook-events' ); ?></span>
+																<span class="tab-label"><?php esc_html_e( 'ICS Import', 'import-facebook-events' ); ?></span>
 															</a>
 															<a href="?page=facebook_import&tab=scheduled" class="var-tab <?php echo ( $active_tab == 'scheduled' || $active_tab == 'scheduled' )  ? 'var-tab--active' : 'var-tab--inactive'; ?>">
-																<span class="tab-label"><?php esc_attr_e( 'Schedule Import', 'import-facebook-events' ); if( !ife_is_pro() ){ echo '<div class="ife-pro-badge"> PRO </div>'; } ?></span>
+																<span class="tab-label"><?php esc_html_e( 'Schedule Import', 'import-facebook-events' ); if( !ife_is_pro() ){ echo '<div class="ife-pro-badge"> PRO </div>'; } ?></span>
 															</a>
 															<a href="?page=facebook_import&tab=history" class="var-tab <?php echo $active_tab == 'history' ? 'var-tab--active' : 'var-tab--inactive'; ?>">
-																<span class="tab-label"><?php esc_attr_e( 'History', 'import-facebook-events' ); ?></span>
+																<span class="tab-label"><?php esc_html_e( 'History', 'import-facebook-events' ); ?></span>
 															</a>
 															<a href="?page=facebook_import&tab=settings" class="var-tab <?php echo $active_tab == 'settings' ? 'var-tab--active' : 'var-tab--inactive'; ?>">
-																<span class="tab-label"><?php esc_attr_e( 'Setting', 'import-facebook-events' ); ?></span>
+																<span class="tab-label"><?php esc_html_e( 'Setting', 'import-facebook-events' ); ?></span>
 															</a>
 															<a href="?page=facebook_import&tab=shortcodes" class="var-tab <?php echo $active_tab == 'shortcodes' ? 'var-tab--active' : 'var-tab--inactive'; ?>">
-																<span class="tab-label"><?php esc_attr_e( 'Shortcodes', 'import-facebook-events' ); ?></span>
+																<span class="tab-label"><?php esc_html_e( 'Shortcodes', 'import-facebook-events' ); ?></span>
 															</a>
 															<a href="?page=facebook_import&tab=support" class="var-tab <?php echo $active_tab == 'support' ? 'var-tab--active' : 'var-tab--inactive'; ?>">
-																<span class="tab-label"><?php esc_attr_e( 'Support & Help', 'import-facebook-events' ); ?></span>
+																<span class="tab-label"><?php esc_html_e( 'Support & Help', 'import-facebook-events' ); ?></span>
 															</a>
 														</div>
 													</div>
@@ -534,13 +551,16 @@ class Import_Facebook_Events_Admin {
 	 * @return void
 	 */
 	public function ife_view_import_history_handler() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to perform this action.', 'import-facebook-events' ) );
+		}
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
 		define( 'IFRAME_REQUEST', true );
 		iframe_header();
 		$history_id = isset( $_GET['history'] ) ? absint( $_GET['history'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( $history_id > 0 ) {
+		if ( $history_id > 0 && 'ife_import_history' === get_post_type( $history_id ) ) {
 			$imported_data = get_post_meta( $history_id, 'imported_data', true );
-			if ( ! empty( $imported_data ) ) {
+			if ( ! empty( $imported_data ) && is_array( $imported_data ) ) {
 				?>
 				<table class="widefat fixed striped">
 				<thead>
@@ -553,26 +573,28 @@ class Import_Facebook_Events_Admin {
 				<tbody id="the-list">
 					<?php
 					foreach ( $imported_data as $event ) {
+						$event_id     = isset( $event['id'] ) ? absint( $event['id'] ) : 0;
+						$event_status = isset( $event['status'] ) ? (string) $event['status'] : '';
 						?>
 						<tr>
 							<td class="title column-title">
 								<?php
 								printf(
-									'<a href="%1$s" target="_blank">%2$s</a>',
-									esc_url( get_the_permalink( absint( $event['id'] ) ) ),
-									esc_attr( get_the_title( absint( $event['id'] ) ) )
+									'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+									esc_url( get_the_permalink( $event_id ) ),
+									esc_html( get_the_title( $event_id ) )
 								);
 								?>
 							</td>
 							<td class="title column-title">
-								<?php echo esc_attr( ucfirst( $event['status'] ) ); ?>
+								<?php echo esc_html( ucfirst( $event_status ) ); ?>
 							</td>
 							<td class="title column-action">
 								<?php
 								printf(
-									'<a href="%1$s" target="_blank">%2$s</a>',
-									esc_url( get_edit_post_link( absint( $event['id'] ) ) ),
-									esc_attr__( 'Edit', 'import-facebook-events' )
+									'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+									esc_url( get_edit_post_link( $event_id ) ),
+									esc_html__( 'Edit', 'import-facebook-events' )
 								);
 								?>
 							</td>
@@ -582,7 +604,7 @@ class Import_Facebook_Events_Admin {
 					?>
 					</tbody>
 				</table>
-								<?php
+				<?php
 			} else {
 				?>
 				<div class="ife_no_import_events">
@@ -645,8 +667,10 @@ class Import_Facebook_Events_Admin {
 	/**
 	 * re-create if the past event cron is delete
 	 */
-	public function ife_check_delete_pst_event_cron_status(){
-
+	public function ife_check_delete_pst_event_cron_status() {
+		if ( ! is_admin() || wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		$ife_options        = get_option( IFE_OPTIONS );
 		$move_peit_ieevents = isset( $ife_options['move_peit'] ) ? $ife_options['move_peit'] : 'no';
 		if ( $move_peit_ieevents == 'yes' ) {

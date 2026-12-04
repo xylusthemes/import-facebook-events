@@ -86,9 +86,9 @@ class IFEPRO_Feed_Shortcode {
 		$layout_class    = 'ifeprofeed-layout-' . sanitize_html_class( $meta['layout'] );
 		$cols_class      = 'ifeprofeed-cols-' . absint( $meta['columns'] );
 		$pagination_type = $meta['pagination_type'] ?? 'ajax';
-		$per_page        = absint( $meta['per_page'] );
+		$per_page        = max( 1, min( 100, absint( $meta['per_page'] ?: 12 ) ) );
 		$total_events    = count( $events );
-		$total_pages     = ceil( $total_events / $per_page );
+		$total_pages     = (int) ceil( $total_events / $per_page );
 
 		if ( 'none' === $pagination_type ) {
 			$page_events = array_slice( $events, 0, $per_page );
@@ -98,7 +98,7 @@ class IFEPRO_Feed_Shortcode {
 		}
 		?>
 		<div id="<?php echo esc_attr( $wrapper_id ); ?>"
-			class="ifeprofeed-feed-wrap <?php echo esc_attr( $layout_class . ' ' . $cols_class . ' ifeprofeed-pagination-' . $pagination_type ); ?>"
+			class="ifeprofeed-feed-wrap <?php echo esc_attr( $layout_class . ' ' . $cols_class . ' ifeprofeed-pagination-' . sanitize_html_class( $pagination_type ) ); ?>"
 			data-feed-id="<?php echo esc_attr( $feed_id ); ?>"
 			data-per-page="<?php echo esc_attr( $per_page ); ?>"
 			data-current-page="1"
@@ -106,7 +106,7 @@ class IFEPRO_Feed_Shortcode {
 			data-pagination-type="<?php echo esc_attr( $pagination_type ); ?>">
 
 			<?php if ( ! empty( $meta['custom_css'] ) ) : ?>
-			<style>#<?php echo esc_attr( $wrapper_id ); ?> { <?php echo wp_strip_all_tags( $meta['custom_css'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> }</style>
+			<style>#<?php echo esc_attr( $wrapper_id ); ?> { <?php echo preg_replace( '/[<>]/', '', wp_strip_all_tags( $meta['custom_css'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> }</style>
 			<?php endif; ?>
 
 			<div class="ifeprofeed-events-grid" data-events-container>
@@ -130,7 +130,11 @@ class IFEPRO_Feed_Shortcode {
 	// -------------------------------------------------------
 
 	public function render_event_card( $event, $meta ) {
-		$layout   = sanitize_text_field( $meta['layout'] );
+		$allowed_layouts = apply_filters( 'ifeprofeed_allowed_layouts', array( 'card-grid', 'list' ) );
+		$layout          = sanitize_file_name( (string) ( $meta['layout'] ?? 'card-grid' ) );
+		if ( ! in_array( $layout, $allowed_layouts, true ) ) {
+			$layout = 'card-grid';
+		}
 		$template = locate_template( 'ifeprofeed-feed/' . $layout . '.php' );
 		if ( ! $template ) {
 			$template = IFEPRO_FEED_DIR . 'templates/' . $layout . '.php';

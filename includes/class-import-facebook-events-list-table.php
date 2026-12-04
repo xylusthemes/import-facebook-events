@@ -75,9 +75,9 @@ class Import_Facebook_Events_History_List_Table extends WP_List_Table {
 		// Return the title contents.
 		return sprintf(
 			'<strong>%1$s</strong><span>%3$s</span> %2$s',
-			$item['title'],
+			esc_html( $item['title'] ),
 			$this->row_actions( $actions ),
-			__( 'Origin', 'import-facebook-events' ) . ': <b>' . ucfirst( get_post_meta( $item['ID'], 'import_origin', true ) ) . '</b>'
+			esc_html__( 'Origin', 'import-facebook-events' ) . ': <b>' . esc_html( ucfirst( (string) get_post_meta( $item['ID'], 'import_origin', true ) ) ) . '</b>'
 		);
 	}
 
@@ -144,9 +144,9 @@ class Import_Facebook_Events_History_List_Table extends WP_List_Table {
 		if ( ! empty( $imported_data ) ) {
 			return sprintf(
 				'<a href="%1$s" title="%2$s" class="open-history-details-modal button button-primary thickbox">%3$s</a>',
-				$url,
-				$item['title'],
-				esc_attr__( 'View Imported Events', 'import-facebook-events' )
+				esc_url( $url ),
+				esc_attr( $item['title'] ),
+				esc_html__( 'View Imported Events', 'import-facebook-events' )
 			);
 		} else {
 			return '-';
@@ -162,8 +162,8 @@ class Import_Facebook_Events_History_List_Table extends WP_List_Table {
 	public function column_cb( $item ) {
 		return sprintf(
 			'<input type="checkbox" name="%1$s[]" value="%2$s" />',
-			/*$1%s*/ $this->_args['singular'],  // Let's simply repurpose the table's singular label ("video").
-			/*$2%s*/ $item['ID']                // The value of the checkbox should be the record's id.
+			/*$1%s*/ esc_attr( $this->_args['singular'] ),
+			/*$2%s*/ absint( $item['ID'] )
 		);
 	}
 
@@ -177,10 +177,10 @@ class Import_Facebook_Events_History_List_Table extends WP_List_Table {
 
 		if ( 'top' !== $which ) {
 			return;
-		}	
+		}
 		$ife_url_all_delete_args = array(
-			'page'       => isset( $_REQUEST['page'] ) ? esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['page'] ) ) ) : 'facebook_import', // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			'tab'        => isset( $_REQUEST['tab'] ) ? esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['tab'] ) ) ) : 'history' , // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			'page'       => isset( $_REQUEST['page'] ) ? sanitize_key( wp_unslash( $_REQUEST['page'] ) ) : 'facebook_import', // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			'tab'        => isset( $_REQUEST['tab'] ) ? sanitize_key( wp_unslash( $_REQUEST['tab'] ) ) : 'history', // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			'ife_action' => 'ife_all_history_delete',
 		);
 

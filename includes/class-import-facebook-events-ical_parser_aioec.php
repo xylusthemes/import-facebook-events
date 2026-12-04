@@ -164,11 +164,11 @@ class Import_Facebook_Events_Ical_Parser_AIOEC {
 		global $ife_events;
 		
 		$is_recurrence_event = $event->getProperty( 'X-RECURRENCE' );
-		$post_title = str_replace('\n', ' ', $event->getProperty( 'SUMMARY' ) );
-		$post_description = str_replace('\n', '<br/>', $event->getProperty( 'DESCRIPTION' ) );
-		$uid = $this->generate_uid_for_ical_event( $event );
-		$uid_old = $this->generate_uid_for_ical_event_old_support( $event );
-		$url = $event->getProperty( 'URL' );
+		$post_title          = sanitize_text_field( str_replace( '\n', ' ', (string) $event->getProperty( 'SUMMARY' ) ) );
+		$post_description    = str_replace( '\n', '<br/>', (string) $event->getProperty( 'DESCRIPTION' ) );
+		$uid                 = sanitize_text_field( (string) $this->generate_uid_for_ical_event( $event ) );
+		$uid_old             = sanitize_text_field( (string) $this->generate_uid_for_ical_event_old_support( $event ) );
+		$url                 = esc_url_raw( (string) $event->getProperty( 'URL' ) );
 		$is_all_day = false;
 		
 		$system_timezone = date_default_timezone_get();
@@ -334,6 +334,7 @@ class Import_Facebook_Events_Ical_Parser_AIOEC {
 
 		$post_description = $ife_events->common->ife_remove_facebook_link_in_event_description( $post_description, $uid );
 		$post_description = $ife_events->common->ife_convert_text_to_hyperlink( $post_description );
+		$post_description = wp_kses_post( $post_description );
 
 		$xt_event = array(
 			'origin'          => 'ical',
@@ -343,53 +344,53 @@ class Import_Facebook_Events_Ical_Parser_AIOEC {
 			'description'     => $post_description,
 			'starttime_local' => $start_time,
 			'endtime_local'   => $end_time,
-			'starttime'       => gmdate('Ymd\THis', $start_time),
-			'endtime'         => gmdate('Ymd\THis', $end_time),
+			'starttime'       => gmdate( 'Ymd\THis', $start_time ),
+			'endtime'         => gmdate( 'Ymd\THis', $end_time ),
 			'startime_utc'    => $start_time,
 			'endtime_utc'     => $end_time,
-			'timezone'        => $timezone,
-			'timezone_name'   => $timezone_name,
+			'timezone'        => sanitize_text_field( (string) $timezone ),
+			'timezone_name'   => sanitize_text_field( (string) $timezone_name ),
 			'utc_offset'      => '',
 			'event_duration'  => '',
 			'is_all_day'      => $is_all_day,
 			'url'             => $url,
-			'image_url'       => $event_image,
+			'image_url'       => esc_url_raw( (string) $event_image ),
 		);
 
 		$oraganizer_data = null;
-		$event_location = null;
+		$event_location  = null;
 
-		$organizer = $event->getProperty( 'ORGANIZER', false, true);
-		$organizer_params = isset($organizer['params']) ? $organizer['params'] : array();
-		$organizer = isset($organizer['value']) ? $organizer['value'] : '';
-		if ( !empty( $organizer ) ) {
+		$organizer        = $event->getProperty( 'ORGANIZER', false, true );
+		$organizer_params = isset( $organizer['params'] ) ? $organizer['params'] : array();
+		$organizer        = isset( $organizer['value'] ) ? $organizer['value'] : '';
+		if ( ! empty( $organizer ) ) {
 			$params = wp_parse_args( str_replace( ';', '&', $organizer ) );
 			foreach ( $params as $k => $param ) {
-				if ( $k == 'CN' ) {
-					$oraganizer = explode( ':MAILTO:', $param);
-					$oraganizer_data['ID'] = strtolower( str_replace( ' ','_', trim( preg_replace( '/^"(.*)"$/', '\1', $oraganizer[0] ) ) ) );
-					$oraganizer_data['name'] = preg_replace( '/^"(.*)"$/', '\1', $oraganizer[0] );
-					$oraganizer_data['email'] = preg_replace( '/^"(.*)"$/', '\1', trim( $oraganizer[1]) );
+				if ( 'CN' === $k ) {
+					$oraganizer               = explode( ':MAILTO:', $param );
+					$oraganizer_data['ID']    = sanitize_text_field( strtolower( str_replace( ' ', '_', trim( preg_replace( '/^"(.*)"$/', '\1', $oraganizer[0] ) ) ) ) );
+					$oraganizer_data['name']  = sanitize_text_field( preg_replace( '/^"(.*)"$/', '\1', $oraganizer[0] ) );
+					$oraganizer_data['email'] = isset( $oraganizer[1] ) ? sanitize_email( preg_replace( '/^"(.*)"$/', '\1', trim( $oraganizer[1] ) ) ) : '';
 				} else {
 					if ( ! empty( $param ) ) {
-						$oraganizer_data[ $k ] = $param;
+						$oraganizer_data[ $k ] = sanitize_text_field( $param );
 					} else {
 						// Check if only email is there.
-						$oraganizer = explode( 'MAILTO:', $k);
-						if(isset($oraganizer[1]) && !empty($oraganizer[1])){
-							$oraganizer_data['ID'] = strtolower( str_replace( ' ','_', trim( preg_replace( '/^"(.*)"$/', '\1', $oraganizer[1] ) ) ) );
-							$oraganizer_data['name'] = preg_replace( '/^"(.*)"$/', '\1', $oraganizer[1] );
-							$oraganizer_data['email'] = preg_replace( '/^"(.*)"$/', '\1', trim( $oraganizer[1]) );
-							if(!empty($organizer_params['CN'])){
-								$oraganizer_data['name'] = $organizer_params['CN'];
+						$oraganizer = explode( 'MAILTO:', $k );
+						if ( isset( $oraganizer[1] ) && ! empty( $oraganizer[1] ) ) {
+							$oraganizer_data['ID']    = sanitize_text_field( strtolower( str_replace( ' ', '_', trim( preg_replace( '/^"(.*)"$/', '\1', $oraganizer[1] ) ) ) ) );
+							$oraganizer_data['name']  = sanitize_text_field( preg_replace( '/^"(.*)"$/', '\1', $oraganizer[1] ) );
+							$oraganizer_data['email'] = sanitize_email( preg_replace( '/^"(.*)"$/', '\1', trim( $oraganizer[1] ) ) );
+							if ( ! empty( $organizer_params['CN'] ) ) {
+								$oraganizer_data['name'] = sanitize_text_field( $organizer_params['CN'] );
 							}
 						}
 					}
 				}
 			}
-		}		
-		
-		if( $oraganizer_data['email'] == 'noreply@facebookmail_com' ){
+		}
+
+		if ( is_array( $oraganizer_data ) && isset( $oraganizer_data['email'] ) && 'noreply@facebookmail_com' === $oraganizer_data['email'] ) {
 			$oraganizer_data['email'] = 'noreply@facebookmail.com';
 		}
 
@@ -409,98 +410,109 @@ class Import_Facebook_Events_Ical_Parser_AIOEC {
 	public function get_location( $event, $event_venue ) {
 		if ( ! empty( $event_venue ) ) {
 			$event_location = array(
-				'ID'           => isset( $event_venue->id ) ? $event_venue->id : '',
-				'name'         => isset( $event_venue->name ) ? $event_venue->name : '',
+				'ID'           => isset( $event_venue->id ) ? sanitize_text_field( (string) $event_venue->id ) : '',
+				'name'         => isset( $event_venue->name ) ? sanitize_text_field( (string) $event_venue->name ) : '',
 				'description'  => '',
-				'address_1'    => isset( $event_venue->location->street ) ? $event_venue->location->street : '',
+				'address_1'    => isset( $event_venue->location->street ) ? sanitize_text_field( (string) $event_venue->location->street ) : '',
 				'address_2'    => '',
-				'city'         => isset( $event_venue->location->city ) ? $event_venue->location->city : '',
-				'state'        => isset( $event_venue->location->state ) ? $event_venue->location->state : '',
-				'country'      => isset( $event_venue->location->country ) ? $event_venue->location->country : '',
-				'zip'          => isset( $event_venue->location->zip ) ? $event_venue->location->zip : '',
-				'lat'          => isset( $event_venue->location->latitude ) ? $event_venue->location->latitude : '',
-				'long'         => isset( $event_venue->location->longitude ) ? $event_venue->location->longitude : '',
-				'full_address' => isset( $event_venue->location->street ) ? $event_venue->location->street : '',
+				'city'         => isset( $event_venue->location->city ) ? sanitize_text_field( (string) $event_venue->location->city ) : '',
+				'state'        => isset( $event_venue->location->state ) ? sanitize_text_field( (string) $event_venue->location->state ) : '',
+				'country'      => isset( $event_venue->location->country ) ? sanitize_text_field( (string) $event_venue->location->country ) : '',
+				'zip'          => isset( $event_venue->location->zip ) ? sanitize_text_field( (string) $event_venue->location->zip ) : '',
+				'lat'          => isset( $event_venue->location->latitude ) ? sanitize_text_field( (string) $event_venue->location->latitude ) : '',
+				'long'         => isset( $event_venue->location->longitude ) ? sanitize_text_field( (string) $event_venue->location->longitude ) : '',
+				'full_address' => isset( $event_venue->location->street ) ? sanitize_text_field( (string) $event_venue->location->street ) : '',
 				'url'          => '',
 				'image_url'    => '',
 			);
 
-		}else{
+		} else {
 			$geo       = $event->getProperty( 'GEO' );
-			$latitude  = isset( $geo['latitude'] ) ? (float)$geo['latitude'] : '';	
-			$longitude = isset( $geo['longitude'] ) ? (float)$geo['longitude'] : '';
-			$location  = str_replace('\n', ' ', $event->getProperty( 'LOCATION' ) );
+			$latitude  = isset( $geo['latitude'] ) ? (float) $geo['latitude'] : '';
+			$longitude = isset( $geo['longitude'] ) ? (float) $geo['longitude'] : '';
+			$location  = sanitize_text_field( str_replace( '\n', ' ', (string) $event->getProperty( 'LOCATION' ) ) );
 			if ( empty( $location ) ) {
 				return null;
 			}
 
-			//Get Geo Location API Key
+			// Get Geo Location API Key.
 			$api_key = get_option( 'ife_google_geolocation_api_key', false );
-			if( !empty( $api_key ) && !empty( $location ) ){
+			$data    = null;
+			if ( ! empty( $api_key ) && ! empty( $location ) ) {
+				$url      = 'https://maps.googleapis.com/maps/api/geocode/json?address=' . rawurlencode( $location ) . '&key=' . rawurlencode( $api_key );
+				$response = wp_safe_remote_get( $url, array( 'timeout' => 20 ) );
+				if ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) {
+					$data = json_decode( wp_remote_retrieve_body( $response ) );
+				}
+			}
 
-				$url = 'https://maps.googleapis.com/maps/api/geocode/json?address=' . urlencode( $location ) . '&key=' . $api_key;
-				$response_data = file_get_contents($url);
-				$data = json_decode($response_data);
+			if ( is_object( $data ) && ! empty( $data->results[0] ) ) {
+				// Extracting relevant data.
+				$result             = $data->results[0];
+				$address_components = isset( $result->address_components ) && is_array( $result->address_components ) ? $result->address_components : array();
+				$geometry           = isset( $result->geometry ) ? $result->geometry : null;
 
-				// Extracting relevant data
-				$result = $data->results[0];
-				$address_components = $result->address_components;
-				$geometry = $result->geometry;
-
-				$street_number = $route = $city = $state = $country = $postal_code = '';
-				foreach ($address_components as $component) {
-					if (in_array('street_number', $component->types)) {
-						$street_number = $component->long_name;
-					} elseif (in_array('route', $component->types)) {
-						$route = $component->long_name;
-					} elseif (in_array('locality', $component->types)) {
-						$city = $component->long_name;
-					} elseif (in_array('administrative_area_level_1', $component->types)) {
-						$state = $component->long_name;
-					} elseif (in_array('country', $component->types)) {
-						$country = $component->long_name;
-					} elseif (in_array('postal_code', $component->types)) {
-						$postal_code = $component->long_name;
+				$street_number = '';
+				$route         = '';
+				$city          = '';
+				$state         = '';
+				$country       = '';
+				$postal_code   = '';
+				foreach ( $address_components as $component ) {
+					$types     = isset( $component->types ) && is_array( $component->types ) ? $component->types : array();
+					$long_name = isset( $component->long_name ) ? sanitize_text_field( $component->long_name ) : '';
+					if ( in_array( 'street_number', $types, true ) ) {
+						$street_number = $long_name;
+					} elseif ( in_array( 'route', $types, true ) ) {
+						$route = $long_name;
+					} elseif ( in_array( 'locality', $types, true ) ) {
+						$city = $long_name;
+					} elseif ( in_array( 'administrative_area_level_1', $types, true ) ) {
+						$state = $long_name;
+					} elseif ( in_array( 'country', $types, true ) ) {
+						$country = $long_name;
+					} elseif ( in_array( 'postal_code', $types, true ) ) {
+						$postal_code = $long_name;
 					}
 				}
 
-				// Extracting geometry
-				$latitude = $geometry->location->lat;
-				$longitude = $geometry->location->lng;
-				$id = strtolower(str_replace(' ', '_', $location ) );
+				// Extracting geometry.
+				$latitude  = isset( $geometry->location->lat ) ? (float) $geometry->location->lat : $latitude;
+				$longitude = isset( $geometry->location->lng ) ? (float) $geometry->location->lng : $longitude;
+				$id        = sanitize_text_field( strtolower( str_replace( ' ', '_', $location ) ) );
 
 				$event_location = array(
 					'ID'           => $id,
-					'name'         => isset( $location ) ? stripslashes( $location ) : '',
+					'name'         => sanitize_text_field( stripslashes( $location ) ),
 					'description'  => '',
-					'address_1'    => $street_number . ' ' . $route,
+					'address_1'    => sanitize_text_field( trim( $street_number . ' ' . $route ) ),
 					'address_2'    => '',
 					'city'         => $city,
 					'state'        => $state,
 					'country'      => $country,
-					'zip'	       => $postal_code,
-					'lat'     	   => $latitude,
-					'long'		   => $longitude,
-					'full_address' => $result->formatted_address,
+					'zip'          => $postal_code,
+					'lat'          => $latitude,
+					'long'         => $longitude,
+					'full_address' => isset( $result->formatted_address ) ? sanitize_text_field( stripslashes( $result->formatted_address ) ) : '',
 					'url'          => '',
-					'image_url'    => ''
+					'image_url'    => '',
 				);
-			}else{
+			} else {
 				$event_location = array(
-					'ID'           => strtolower( trim( stripslashes( $location ) ) ),
-					'name'         => isset( $location ) ? stripslashes( $location ) : '',
+					'ID'           => sanitize_text_field( strtolower( trim( stripslashes( $location ) ) ) ),
+					'name'         => sanitize_text_field( stripslashes( $location ) ),
 					'description'  => '',
 					'address_1'    => '',
 					'address_2'    => '',
 					'city'         => '',
 					'state'        => '',
 					'country'      => '',
-					'zip'	       => '',
-					'lat'     	   => $latitude,
-					'long'		   => $longitude,
-					'full_address' => isset( $location ) ? stripslashes( $location ) : '',
+					'zip'          => '',
+					'lat'          => $latitude,
+					'long'         => $longitude,
+					'full_address' => sanitize_text_field( stripslashes( $location ) ),
 					'url'          => '',
-					'image_url'    => ''
+					'image_url'    => '',
 				);
 			}
 		}

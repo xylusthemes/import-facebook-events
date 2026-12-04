@@ -2,40 +2,40 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-04T10:19:40+00:00\n"
 "Project-Id-Version: Import Social Events 1.9.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/import-facebook-events\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-29T06:04:10+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: import-facebook-events\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: import-facebook-events.php
+#: import-facebook-events.php:3
 msgid "Import Social Events"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: import-facebook-events.php
+#: import-facebook-events.php:4
 msgid "http://xylusthemes.com/plugins/import-facebook-events/"
 msgstr ""
 
 #. Description of the plugin
-#: import-facebook-events.php
+#: import-facebook-events.php:5
 msgid "Import Social Events allows you to import Facebook ( facebook.com ) events into your WordPress site."
 msgstr ""
 
 #. Author of the plugin
-#: import-facebook-events.php
+#: import-facebook-events.php:9
 msgid "Xylus Themes"
 msgstr ""
 
 #. Author URI of the plugin
-#: import-facebook-events.php
+#: import-facebook-events.php:10
 msgid "http://xylusthemes.com"
 msgstr ""
 
@@ -162,7 +162,7 @@ msgid "Enter Facebook iCal export URL."
 msgstr ""
 
 #: ifepro-feed/includes/class-ifeprofeed-admin.php:197
-#: import-facebook-events.php:244
+#: import-facebook-events.php:245
 #: includes/class-import-facebook-events-admin.php:85
 #: templates/admin/admin-sidebar.php:18
 #: templates/admin/admin-sidebar.php:21
@@ -259,7 +259,7 @@ msgid "Time Filter"
 msgstr ""
 
 #: ifepro-feed/includes/class-ifeprofeed-admin.php:310
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:341
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:345
 msgid "Today"
 msgstr ""
 
@@ -332,12 +332,12 @@ msgid "6 Hours"
 msgstr ""
 
 #: ifepro-feed/includes/class-ifeprofeed-admin.php:372
-#: templates/admin/import-facebook-events-settings.php:392
+#: templates/admin/import-facebook-events-settings.php:395
 msgid "12 Hours"
 msgstr ""
 
 #: ifepro-feed/includes/class-ifeprofeed-admin.php:372
-#: templates/admin/import-facebook-events-settings.php:393
+#: templates/admin/import-facebook-events-settings.php:396
 msgid "24 Hours"
 msgstr ""
 
@@ -445,24 +445,29 @@ msgstr ""
 msgid "Select a source and display options to see a live preview."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-admin.php:635
+#: ifepro-feed/includes/class-ifeprofeed-admin.php:653
 #: ifepro-feed/includes/class-ifeprofeed-ajax.php:44
 #: ifepro-feed/includes/class-ifeprofeed-ajax.php:66
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:242
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:325
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:251
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:347
+#: ifepro-feed/includes/class-ifeprofeed-cpt.php:247
 msgid "Permission denied."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-admin.php:638
+#: ifepro-feed/includes/class-ifeprofeed-admin.php:657
 #: ifepro-feed/includes/class-ifeprofeed-ajax.php:50
 #: ifepro-feed/includes/class-ifeprofeed-ajax.php:72
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:248
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:257
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:352
+#: ifepro-feed/includes/class-ifeprofeed-cpt.php:250
 msgid "Security check failed."
 msgstr ""
 
 #: ifepro-feed/includes/class-ifeprofeed-ajax.php:53
 #: ifepro-feed/includes/class-ifeprofeed-ajax.php:75
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:278
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:260
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:300
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:357
 msgid "Invalid feed ID."
 msgstr ""
 
@@ -475,86 +480,96 @@ msgid "Hard cache cleared! Fetching fresh HQ images in background — they will 
 msgstr ""
 
 #. translators: %d: number of events
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:260
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:272
 #, php-format
 msgid "%d events fetched successfully."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:283
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:288
+msgid "Rate limit exceeded. Please try again shortly."
+msgstr ""
+
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:305
 msgid "Feed not found."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:291
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:313
 msgid "No events found."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:336
-#: ifepro-feed/includes/class-ifeprofeed-api.php:1642
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:365
+#: ifepro-feed/includes/class-ifeprofeed-api.php:1657
 #: includes/class-import-facebook-events-cpt.php:131
 msgid "View Event"
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:367
-#: ifepro-feed/includes/class-ifeprofeed-api.php:1683
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:311
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:318
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:408
+#: ifepro-feed/includes/class-ifeprofeed-api.php:1698
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:315
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:322
 msgid "Free"
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:368
-#: ifepro-feed/includes/class-ifeprofeed-api.php:1684
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:409
+#: ifepro-feed/includes/class-ifeprofeed-api.php:1699
 msgid "Paid"
 msgstr ""
 
 #. translators: %s: error message
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:398
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:445
 #, php-format
 msgid "Could not load preview: %s. Please check your Source settings."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:404
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:451
 msgid "No events found. Please verify your Source Data."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-ajax.php:420
+#: ifepro-feed/includes/class-ifeprofeed-ajax.php:467
 msgid "Note: Blurry/low-quality images may appear in Live Preview for new events to keep the editor fast. High-quality HD images load automatically on the front-end after saving."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-api.php:723
+#: ifepro-feed/includes/class-ifeprofeed-api.php:752
 msgid "Facebook Page ID source is only available in the Pro version."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-api.php:726
+#: ifepro-feed/includes/class-ifeprofeed-api.php:755
 msgid "Facebook Group source is only available in the Pro version."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-api.php:735
+#: ifepro-feed/includes/class-ifeprofeed-api.php:764
 msgid "Invalid feed source type."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-api.php:759
+#: ifepro-feed/includes/class-ifeprofeed-api.php:788
 #: ifepro-feed/includes/class-ifeprofeed-builder-ui.php:77
 msgid "At least one Event ID is required."
 msgstr ""
 
 #. translators: %s: event ID
-#: ifepro-feed/includes/class-ifeprofeed-api.php:785
+#: ifepro-feed/includes/class-ifeprofeed-api.php:814
 #, php-format
 msgid "Event ID %s did not return any data."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-api.php:819
+#: ifepro-feed/includes/class-ifeprofeed-api.php:848
 #: ifepro-feed/includes/class-ifeprofeed-builder-ui.php:78
 msgid "iCal URL is required."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-api.php:959
+#: ifepro-feed/includes/class-ifeprofeed-api.php:963
+#: includes/class-import-facebook-events-ical.php:119
+msgid "Invalid or unsafe iCal URL."
+msgstr ""
+
+#. translators: %s: error message
+#: ifepro-feed/includes/class-ifeprofeed-api.php:976
 #, php-format
-msgid "cURL error: %s"
+msgid "HTTP request error: %s"
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: ifepro-feed/includes/class-ifeprofeed-api.php:967
+#: ifepro-feed/includes/class-ifeprofeed-api.php:982
 #, php-format
 msgid "HTTP error code: %d"
 msgstr ""
@@ -580,8 +595,8 @@ msgstr ""
 
 #: ifepro-feed/includes/class-ifeprofeed-builder-ui.php:68
 #: ifepro-feed/includes/class-ifeprofeed-builder-ui.php:200
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:190
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:195
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:194
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:199
 msgid "Previous"
 msgstr ""
 
@@ -597,7 +612,7 @@ msgid "Enter widget name…"
 msgstr ""
 
 #: ifepro-feed/includes/class-ifeprofeed-builder-ui.php:73
-#: ifepro-feed/includes/class-ifeprofeed-cpt.php:281
+#: ifepro-feed/includes/class-ifeprofeed-cpt.php:280
 msgid "Copied!"
 msgstr ""
 
@@ -740,19 +755,19 @@ msgstr ""
 msgid "Feed cache cleared."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-cpt.php:282
+#: ifepro-feed/includes/class-ifeprofeed-cpt.php:281
 msgid "Cache cleared!"
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-cpt.php:283
+#: ifepro-feed/includes/class-ifeprofeed-cpt.php:282
 msgid "Failed. Try again."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-cpt.php:284
+#: ifepro-feed/includes/class-ifeprofeed-cpt.php:283
 msgid "Clearing..."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-cpt.php:285
+#: ifepro-feed/includes/class-ifeprofeed-cpt.php:284
 msgid "Hard cache cleared! Re-fetching HQ images will start."
 msgstr ""
 
@@ -764,33 +779,33 @@ msgstr ""
 msgid "[ifepro_live_feed] Feed not found or not published."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:165
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:169
 msgid "Load More"
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:177
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:181
 msgid "Loading..."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:185
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:189
 msgid "Events pagination"
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:224
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:229
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:228
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:233
 msgid "Next"
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:288
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:292
 msgid "No upcoming events found."
 msgstr ""
 
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:346
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:350
 msgid "Tomorrow"
 msgstr ""
 
 #. translators: %d: number of days left
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:352
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:356
 #, php-format
 msgid "%d Day Left"
 msgid_plural "%d Days Left"
@@ -798,7 +813,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of days ago
-#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:359
+#: ifepro-feed/includes/class-ifeprofeed-shortcode.php:363
 #, php-format
 msgid "%d Day Ago"
 msgid_plural "%d Days Ago"
@@ -810,18 +825,18 @@ msgstr[1] ""
 msgid "Online Event"
 msgstr ""
 
-#: import-facebook-events.php:111
-#: import-facebook-events.php:119
+#: import-facebook-events.php:112
+#: import-facebook-events.php:120
 msgid "Cheatin&#8217; huh?"
 msgstr ""
 
-#: import-facebook-events.php:252
-#: includes/class-import-facebook-events-admin.php:234
+#: import-facebook-events.php:253
+#: includes/class-import-facebook-events-admin.php:251
 msgid "Setting"
 msgstr ""
 
-#: import-facebook-events.php:257
-#: includes/class-import-facebook-events-common.php:1241
+#: import-facebook-events.php:258
+#: includes/class-import-facebook-events-common.php:1345
 msgid "Docs"
 msgstr ""
 
@@ -857,44 +872,67 @@ msgstr ""
 msgid "Other reasons"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:208
+#: includes/class-ife-plugin-deactivation.php:82
+#: includes/class-import-facebook-events-admin.php:555
+#: includes/class-import-facebook-events-fb-authorize.php:51
+#: includes/class-import-facebook-events-fb-authorize.php:89
+#: includes/class-import-facebook-events-manage-import.php:50
+#: includes/class-import-facebook-events-manage-import.php:97
+#: includes/class-import-facebook-events-manage-import.php:171
+#: includes/class-import-facebook-events-manage-import.php:196
+#: includes/class-import-facebook-events-manage-import.php:214
+#: includes/class-import-facebook-events-manage-import.php:235
+#: includes/class-import-facebook-events-manage-import.php:265
+msgid "You do not have sufficient permissions to perform this action."
+msgstr ""
+
+#: includes/class-ife-plugin-deactivation.php:88
+#: includes/class-ife-plugin-deactivation.php:93
+msgid "Unable to submit feedback right now."
+msgstr ""
+
+#: includes/class-ife-plugin-deactivation.php:138
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: includes/class-ife-plugin-deactivation.php:216
 msgid "Finding it confusing? let us know so that we can improve the interface"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:211
+#: includes/class-ife-plugin-deactivation.php:219
 msgid "Can you let us know the reason for deactivation (Required)"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:215
+#: includes/class-ife-plugin-deactivation.php:223
 msgid "Can you please let us know about the bug/issue in detail?"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:218
+#: includes/class-ife-plugin-deactivation.php:226
 msgid "Can you please let us know which plugin you found helpful"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:221
+#: includes/class-ife-plugin-deactivation.php:229
 msgid "Can you please let us know more about the feature you want"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:224
+#: includes/class-ife-plugin-deactivation.php:232
 msgid "Can you please let us know more about your requirement"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:227
-#: includes/class-ife-plugin-deactivation.php:271
+#: includes/class-ife-plugin-deactivation.php:235
+#: includes/class-ife-plugin-deactivation.php:279
 msgid "Write your query here"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:254
+#: includes/class-ife-plugin-deactivation.php:262
 msgid "Quick Feedback"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:258
+#: includes/class-ife-plugin-deactivation.php:266
 msgid "Could you please share why you are deactivating Import Facebook Events plugin ?"
 msgstr ""
 
-#: includes/class-ife-plugin-deactivation.php:275
+#: includes/class-ife-plugin-deactivation.php:283
 msgid "* By submitting this form, you will also be sending us your email address &amp; website URL."
 msgstr ""
 
@@ -908,7 +946,7 @@ msgid "Facebook Import"
 msgstr ""
 
 #: includes/class-import-facebook-events-admin.php:66
-#: includes/class-import-facebook-events-common.php:1209
+#: includes/class-import-facebook-events-common.php:1313
 msgid "Dashboard"
 msgstr ""
 
@@ -917,17 +955,17 @@ msgid "Facebook .ics Import"
 msgstr ""
 
 #: includes/class-import-facebook-events-admin.php:79
-#: includes/class-import-facebook-events-admin.php:228
+#: includes/class-import-facebook-events-admin.php:245
 msgid "Schedule Import"
 msgstr ""
 
 #: includes/class-import-facebook-events-admin.php:80
-#: includes/class-import-facebook-events-admin.php:430
+#: includes/class-import-facebook-events-admin.php:447
 msgid "Import History"
 msgstr ""
 
 #: includes/class-import-facebook-events-admin.php:82
-#: includes/class-import-facebook-events-admin.php:237
+#: includes/class-import-facebook-events-admin.php:254
 msgid "Shortcodes"
 msgstr ""
 
@@ -935,271 +973,280 @@ msgstr ""
 msgid "Wizard"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:137
+#: includes/class-import-facebook-events-admin.php:154
 msgid "<strong>Scheduled imports are paused.</strong> WP-Cron is currently disabled on your site, so Facebook scheduled imports will not run automatically. Please enable WP-Cron or set up a server cron job to keep imports running smoothly."
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:222
+#: includes/class-import-facebook-events-admin.php:239
 #: includes/class-import-facebook-events-list-table.php:207
 msgid "Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:225
+#: includes/class-import-facebook-events-admin.php:242
 msgid "ICS Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:231
+#: includes/class-import-facebook-events-admin.php:248
 msgid "History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:240
+#: includes/class-import-facebook-events-admin.php:257
 msgid "Support & Help"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:259
-#: includes/class-import-facebook-events-admin.php:273
+#: includes/class-import-facebook-events-admin.php:276
+#: includes/class-import-facebook-events-admin.php:290
 msgid "Import Event"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:368
+#: includes/class-import-facebook-events-admin.php:385
 msgctxt "post type general name"
 msgid "Scheduled Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:369
+#: includes/class-import-facebook-events-admin.php:386
 msgctxt "post type singular name"
 msgid "Scheduled Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:370
+#: includes/class-import-facebook-events-admin.php:387
 msgctxt "admin menu"
 msgid "Scheduled Imports"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:371
+#: includes/class-import-facebook-events-admin.php:388
 msgctxt "add new on admin bar"
 msgid "Scheduled Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:372
-#: includes/class-import-facebook-events-admin.php:416
+#: includes/class-import-facebook-events-admin.php:389
+#: includes/class-import-facebook-events-admin.php:433
 msgctxt "book"
 msgid "Add New"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:373
+#: includes/class-import-facebook-events-admin.php:390
 msgid "Add New Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:374
+#: includes/class-import-facebook-events-admin.php:391
 msgid "New Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:375
+#: includes/class-import-facebook-events-admin.php:392
 msgid "Edit Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:376
+#: includes/class-import-facebook-events-admin.php:393
 msgid "View Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:377
+#: includes/class-import-facebook-events-admin.php:394
 msgid "All Scheduled Imports"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:378
+#: includes/class-import-facebook-events-admin.php:395
 msgid "Search Scheduled Imports"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:379
+#: includes/class-import-facebook-events-admin.php:396
 msgid "Parent Imports:"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:380
+#: includes/class-import-facebook-events-admin.php:397
 msgid "No Imports found."
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:381
+#: includes/class-import-facebook-events-admin.php:398
 msgid "No Imports found in Trash."
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:386
+#: includes/class-import-facebook-events-admin.php:403
 msgid "Scheduled Imports."
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:412
+#: includes/class-import-facebook-events-admin.php:429
 msgctxt "post type general name"
 msgid "Import History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:413
+#: includes/class-import-facebook-events-admin.php:430
 msgctxt "post type singular name"
 msgid "Import History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:414
+#: includes/class-import-facebook-events-admin.php:431
 msgctxt "admin menu"
 msgid "Import History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:415
+#: includes/class-import-facebook-events-admin.php:432
 msgctxt "add new on admin bar"
 msgid "Import History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:417
+#: includes/class-import-facebook-events-admin.php:434
 #: includes/class-import-facebook-events-cpt.php:127
 msgid "Add New"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:418
+#: includes/class-import-facebook-events-admin.php:435
 msgid "New History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:419
+#: includes/class-import-facebook-events-admin.php:436
 msgid "Edit History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:420
+#: includes/class-import-facebook-events-admin.php:437
 msgid "View History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:421
+#: includes/class-import-facebook-events-admin.php:438
 msgid "All Import History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:422
+#: includes/class-import-facebook-events-admin.php:439
 msgid "Search History"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:423
+#: includes/class-import-facebook-events-admin.php:440
 msgid "Parent History:"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:424
+#: includes/class-import-facebook-events-admin.php:441
 msgid "No History found."
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:425
+#: includes/class-import-facebook-events-admin.php:442
 msgid "No History found in Trash."
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:457
+#: includes/class-import-facebook-events-admin.php:474
 msgid "WP Event Aggregator"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:458
+#: includes/class-import-facebook-events-admin.php:475
 msgid "Import Eventbrite Events"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:459
+#: includes/class-import-facebook-events-admin.php:476
 msgid "Import Meetup Events"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:460
+#: includes/class-import-facebook-events-admin.php:477
 msgid "WP Bulk Delete"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:461
+#: includes/class-import-facebook-events-admin.php:478
 msgid "Event Schema / Structured Data"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:462
+#: includes/class-import-facebook-events-admin.php:479
 msgid "WP Smart Import : Import any XML File to WordPress"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:548
+#: includes/class-import-facebook-events-admin.php:568
 msgid "Event"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:549
+#: includes/class-import-facebook-events-admin.php:569
 msgid "Created/Updated"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:550
+#: includes/class-import-facebook-events-admin.php:570
 #: includes/class-import-facebook-events-list-table.php:211
 #: includes/class-import-facebook-events-list-table.php:372
 msgid "Action"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:575
+#: includes/class-import-facebook-events-admin.php:597
 msgid "Edit"
 msgstr ""
 
-#: includes/class-import-facebook-events-admin.php:589
-#: includes/class-import-facebook-events-admin.php:596
+#: includes/class-import-facebook-events-admin.php:611
+#: includes/class-import-facebook-events-admin.php:618
 msgid "No data found"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:73
+#: includes/class-import-facebook-events-common.php:75
 msgid "Import into"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:93
+#: includes/class-import-facebook-events-common.php:95
 msgid "Event Categories for Event Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:100
+#: includes/class-import-facebook-events-common.php:102
 msgid "These categories are assign to imported event."
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:178
+#: includes/class-import-facebook-events-common.php:191
 msgid "Event Categories:"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:208
+#: includes/class-import-facebook-events-common.php:221
 msgid "Event Tags:"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:238
+#: includes/class-import-facebook-events-common.php:251
 msgid "The Events Calendar"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:243
+#: includes/class-import-facebook-events-common.php:256
 msgid "Events Manager"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:248
+#: includes/class-import-facebook-events-common.php:261
 msgid "EventPrime"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:253
+#: includes/class-import-facebook-events-common.php:266
 msgid "Event Organiser"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:258
+#: includes/class-import-facebook-events-common.php:271
 msgid "EventON"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:263
+#: includes/class-import-facebook-events-common.php:276
 msgid "All in one Event Calendar"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:268
+#: includes/class-import-facebook-events-common.php:281
 msgid "My Calendar"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:273
+#: includes/class-import-facebook-events-common.php:286
 msgid "Event Espresso (EE4)"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:276
+#: includes/class-import-facebook-events-common.php:289
 #: includes/class-import-facebook-events-cpt.php:121
 #: includes/class-import-facebook-events-cpt.php:125
 msgid "Facebook Events"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:367
+#: includes/class-import-facebook-events-common.php:341
+msgid "ICal URL"
+msgstr ""
+
+#: includes/class-import-facebook-events-common.php:351
+msgid "No Data Found"
+msgstr ""
+
+#: includes/class-import-facebook-events-common.php:368
+#: includes/class-import-facebook-events-common.php:385
 msgid "Invalid image URL"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:505
+#: includes/class-import-facebook-events-common.php:523
 msgid "Event(s) are imported successfully."
 msgstr ""
 
 #. translators: %d is numbers of event created.
 #. translators: %d is numbers of event Created.
-#: includes/class-import-facebook-events-common.php:508
+#: includes/class-import-facebook-events-common.php:526
 #: includes/class-import-facebook-events-list-table.php:102
 #, php-format
 msgid "%d Created"
@@ -1207,101 +1254,101 @@ msgstr ""
 
 #. translators: %d is numbers of event updated.
 #. translators: %d is numbers of event Updated.
-#: includes/class-import-facebook-events-common.php:512
+#: includes/class-import-facebook-events-common.php:530
 #: includes/class-import-facebook-events-list-table.php:106
 #, php-format
 msgid "%d Updated"
 msgstr ""
 
 #. translators: %d is numbers of event skipped.
-#: includes/class-import-facebook-events-common.php:516
+#: includes/class-import-facebook-events-common.php:534
 #, php-format
 msgid "%d Skipped (Already exists)"
 msgstr ""
 
 #. translators: %d is numbers of event skipped Trashed.
 #. translators: %d is numbers of event skipped Trashed .
-#: includes/class-import-facebook-events-common.php:520
+#: includes/class-import-facebook-events-common.php:538
 #: includes/class-import-facebook-events-list-table.php:114
 #, php-format
 msgid "%d Skipped (Already exists in Trash)"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:527
+#: includes/class-import-facebook-events-common.php:545
 msgid "Manual Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:600
+#: includes/class-import-facebook-events-common.php:698
 msgid "Once Hourly"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:603
+#: includes/class-import-facebook-events-common.php:701
 msgid "Twice Daily"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:606
+#: includes/class-import-facebook-events-common.php:704
 msgid "Once Daily"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:609
+#: includes/class-import-facebook-events-common.php:707
 msgid "Once Weekly"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:612
+#: includes/class-import-facebook-events-common.php:710
 msgid "Once a Month"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:660
+#: includes/class-import-facebook-events-common.php:758
 msgid "One-time Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:661
+#: includes/class-import-facebook-events-common.php:759
 msgid "Scheduled Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:737
+#: includes/class-import-facebook-events-common.php:835
 msgid "Status"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:742
+#: includes/class-import-facebook-events-common.php:840
 msgid "Published"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:745
+#: includes/class-import-facebook-events-common.php:843
 msgid "Pending"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:748
+#: includes/class-import-facebook-events-common.php:846
 msgid "Draft"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:875
+#: includes/class-import-facebook-events-common.php:976
 msgid "Your current \"Import Facebok Event Pro\" add-on is not competible with Free plugin. Please Upgrade Pro latest to work event importing Flawlessly."
 msgstr ""
 
 #. translators: %s: Settings page URL
-#: includes/class-import-facebook-events-common.php:895
+#: includes/class-import-facebook-events-common.php:999
 #, php-format
 msgid "The Access Token has been invalidated because the user changed their password or Facebook has changed the session for security reasons. Can you please Authorize/Reauthorize your Facebook account from <strong>Facebook Import</strong> > <strong><a style=\"text-decoration: none;\" href=\"%s\">Settings</a></strong>."
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:930
+#: includes/class-import-facebook-events-common.php:1034
 msgid "Available in Pro version."
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:930
+#: includes/class-import-facebook-events-common.php:1034
 msgid "Upgrade to PRO"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:1237
+#: includes/class-import-facebook-events-common.php:1341
 msgid "Made with ♥ by the Xylus Themes"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:1239
+#: includes/class-import-facebook-events-common.php:1343
 msgid "Support"
 msgstr ""
 
-#: includes/class-import-facebook-events-common.php:1243
+#: includes/class-import-facebook-events-common.php:1347
 msgid "Free Plugins"
 msgstr ""
 
@@ -1407,7 +1454,7 @@ msgstr ""
 
 #: includes/class-import-facebook-events-cpt.php:191
 #: includes/class-import-facebook-events-cpt.php:193
-#: templates/ife-event-meta.php:89
+#: templates/ife-event-meta.php:95
 msgid "Event Category"
 msgstr ""
 
@@ -1445,7 +1492,7 @@ msgstr ""
 
 #: includes/class-import-facebook-events-cpt.php:226
 #: includes/class-import-facebook-events-cpt.php:228
-#: templates/ife-event-meta.php:97
+#: templates/ife-event-meta.php:103
 msgid "Event Tags"
 msgstr ""
 
@@ -1523,7 +1570,7 @@ msgid "Location Details"
 msgstr ""
 
 #: includes/class-import-facebook-events-cpt.php:332
-#: templates/ife-event-meta.php:168
+#: templates/ife-event-meta.php:184
 msgid "Venue"
 msgstr ""
 
@@ -1557,8 +1604,8 @@ msgstr ""
 
 #: includes/class-import-facebook-events-cpt.php:388
 #: includes/class-import-facebook-events-cpt.php:425
-#: templates/ife-event-meta.php:105
-#: templates/ife-event-meta.php:134
+#: templates/ife-event-meta.php:111
+#: templates/ife-event-meta.php:150
 msgid "Website"
 msgstr ""
 
@@ -1567,12 +1614,12 @@ msgid "Organizer Details"
 msgstr ""
 
 #: includes/class-import-facebook-events-cpt.php:413
-#: templates/ife-event-meta.php:126
+#: templates/ife-event-meta.php:136
 msgid "Email"
 msgstr ""
 
 #: includes/class-import-facebook-events-cpt.php:419
-#: templates/ife-event-meta.php:130
+#: templates/ife-event-meta.php:146
 msgid "Phone"
 msgstr ""
 
@@ -1584,25 +1631,27 @@ msgstr ""
 msgid "Source Link"
 msgstr ""
 
-#: includes/class-import-facebook-events-cpt.php:618
+#: includes/class-import-facebook-events-cpt.php:629
 msgid "Event Date"
 msgstr ""
 
-#: includes/class-import-facebook-events-cpt.php:950
+#: includes/class-import-facebook-events-cpt.php:975
+#: includes/class-import-facebook-events-cpt.php:993
 msgid "Next Events &raquo;"
 msgstr ""
 
-#: includes/class-import-facebook-events-cpt.php:955
+#: includes/class-import-facebook-events-cpt.php:980
+#: includes/class-import-facebook-events-cpt.php:996
 msgid "&laquo; Previous Events"
 msgstr ""
 
-#: includes/class-import-facebook-events-cpt.php:979
+#: includes/class-import-facebook-events-cpt.php:1004
 msgid "No Events are found."
 msgstr ""
 
 #: includes/class-import-facebook-events-facebook.php:83
 #: includes/class-import-facebook-events-facebook.php:171
-#: includes/class-import-facebook-events-manage-import.php:216
+#: includes/class-import-facebook-events-manage-import.php:309
 msgid "Please insert Facebook app ID and app Secret."
 msgstr ""
 
@@ -1626,11 +1675,6 @@ msgstr ""
 msgid "We are not able to access Facebook event: %s. Possible reasons: - App Credentials are wrong - Facebook event is not public or some restrictions are there like age,country etc."
 msgstr ""
 
-#: includes/class-import-facebook-events-fb-authorize.php:51
-#: includes/class-import-facebook-events-fb-authorize.php:89
-msgid "You do not have sufficient permissions to perform this action."
-msgstr ""
-
 #: includes/class-import-facebook-events-fb-authorize.php:73
 msgid "Please insert Facebook App ID and Secret."
 msgstr ""
@@ -1639,7 +1683,7 @@ msgstr ""
 msgid "You do not have access to doing this operation."
 msgstr ""
 
-#: includes/class-import-facebook-events-fb-authorize.php:172
+#: includes/class-import-facebook-events-fb-authorize.php:186
 msgid "Invalid or expired state parameter. Please try authorizing again."
 msgstr ""
 
@@ -1647,12 +1691,14 @@ msgstr ""
 msgid "Please provide iCal URL."
 msgstr ""
 
-#: includes/class-import-facebook-events-ical.php:143
+#. translators: %s: error message
+#: includes/class-import-facebook-events-ical.php:133
 #, php-format
-msgid "cURL Error: %s"
+msgid "HTTP Error: %s"
 msgstr ""
 
-#: includes/class-import-facebook-events-ical.php:152
+#. translators: %d: HTTP status code
+#: includes/class-import-facebook-events-ical.php:140
 #, php-format
 msgid "Unable to retrieve content from URL (HTTP %d)."
 msgstr ""
@@ -1713,53 +1759,56 @@ msgstr ""
 msgid "Title"
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:57
+#: includes/class-import-facebook-events-manage-import.php:60
 msgid "Please provide Import into plugin for Event import."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:94
+#: includes/class-import-facebook-events-manage-import.php:155
 msgid "Import settings has been saved successfully."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:96
-#: includes/class-import-facebook-events-manage-import.php:117
+#: includes/class-import-facebook-events-manage-import.php:157
+#: includes/class-import-facebook-events-manage-import.php:181
 msgid "Something went wrong! please try again."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:115
+#: includes/class-import-facebook-events-manage-import.php:179
 msgid "Google Maps API Key has been saved successfully."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:225
+#: includes/class-import-facebook-events-manage-import.php:318
 msgid "Nothing to Import"
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:251
+#: includes/class-import-facebook-events-manage-import.php:341
+#: includes/class-import-facebook-events-manage-import.php:356
+#: includes/class-import-facebook-events-manage-import.php:363
+#: includes/class-import-facebook-events-manage-import.php:378
 msgid "Please upload .ics file"
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:262
+#: includes/class-import-facebook-events-manage-import.php:387
 msgid "Nothing to import."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:280
+#: includes/class-import-facebook-events-manage-import.php:405
 msgid "Scheduled import deleted successfully."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:284
-#: includes/class-import-facebook-events-manage-import.php:300
+#: includes/class-import-facebook-events-manage-import.php:409
+#: includes/class-import-facebook-events-manage-import.php:425
 msgid "Scheduled imports are deleted successfully."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:288
+#: includes/class-import-facebook-events-manage-import.php:413
 msgid "Scheduled import has been run successfully."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:292
+#: includes/class-import-facebook-events-manage-import.php:417
 msgid "Import history deleted successfully."
 msgstr ""
 
-#: includes/class-import-facebook-events-manage-import.php:296
+#: includes/class-import-facebook-events-manage-import.php:421
 msgid "Import histories are deleted successfully."
 msgstr ""
 
@@ -1948,7 +1997,7 @@ msgid "General Settings"
 msgstr ""
 
 #: templates/admin/import-facebook-events-settings.php:37
-#: templates/admin/import-facebook-events-settings.php:450
+#: templates/admin/import-facebook-events-settings.php:462
 msgid "Google Maps API"
 msgstr ""
 
@@ -2110,98 +2159,102 @@ msgstr ""
 msgid "Accent Color"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:308
+#: templates/admin/import-facebook-events-settings.php:311
 msgid "Choose accent color for front-end event grid and event widget."
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:315
+#: templates/admin/import-facebook-events-settings.php:318
 msgid "Event Slug"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:328
+#: templates/admin/import-facebook-events-settings.php:331
 msgid "Slug for the event."
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:336
+#: templates/admin/import-facebook-events-settings.php:339
 msgid "Default Event Thumbnail"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:364
+#: templates/admin/import-facebook-events-settings.php:367
 msgid "Event Thumbnail"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:374
+#: templates/admin/import-facebook-events-settings.php:377
 msgid "Remove Event Thumbnail"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:378
+#: templates/admin/import-facebook-events-settings.php:381
 msgid "This option will display this image in the event's grid view if the event does not have a featured image."
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:385
+#: templates/admin/import-facebook-events-settings.php:388
 msgid "Event Display Time Format"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:394
+#: templates/admin/import-facebook-events-settings.php:397
 msgid "WordPress Default"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:397
+#: templates/admin/import-facebook-events-settings.php:400
 msgid "Choose event display time format for front-end."
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:404
+#: templates/admin/import-facebook-events-settings.php:407
 msgid "Disable Facebook events"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:412
+#: templates/admin/import-facebook-events-settings.php:415
 msgid "Check to disable inbuilt event management system."
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:419
+#: templates/admin/import-facebook-events-settings.php:422
 msgid "Delete Import Facebook Events data on Uninstall"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:427
-msgid "Delete Import Facebook Events data like settings, scheduled imports, import history on Uninstall."
+#: templates/admin/import-facebook-events-settings.php:432
+msgid "Delete Settings & Configuration (plugin options, OAuth tokens, API keys, scheduled imports, and import history)"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:436
-#: templates/admin/import-facebook-events-settings.php:496
+#: templates/admin/import-facebook-events-settings.php:438
+msgid "Delete Imported Events (only Facebook Events post type created by this plugin, not third-party calendar plugins)"
+msgstr ""
+
+#: templates/admin/import-facebook-events-settings.php:448
+#: templates/admin/import-facebook-events-settings.php:508
 msgid "Save Settings"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:454
+#: templates/admin/import-facebook-events-settings.php:466
 msgid "Check Google Maps Key"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:461
+#: templates/admin/import-facebook-events-settings.php:473
 msgid "Google maps API Key (Required)"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:462
-#: templates/admin/import-facebook-events-settings.php:485
+#: templates/admin/import-facebook-events-settings.php:474
+#: templates/admin/import-facebook-events-settings.php:497
 msgid "How to get an API Key"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:463
-#: templates/admin/import-facebook-events-settings.php:486
+#: templates/admin/import-facebook-events-settings.php:475
+#: templates/admin/import-facebook-events-settings.php:498
 msgid "Find out more about API Key restrictions"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:473
+#: templates/admin/import-facebook-events-settings.php:485
 msgid "Google GeoLocation API"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:477
+#: templates/admin/import-facebook-events-settings.php:489
 msgid "Check Google GeoLocation Key"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:484
+#: templates/admin/import-facebook-events-settings.php:496
 msgid "Google GeoLocation API Key (Required)"
 msgstr ""
 
-#: templates/admin/import-facebook-events-settings.php:511
+#: templates/admin/import-facebook-events-settings.php:523
 msgid "Here"
 msgstr ""
 
@@ -2338,14 +2391,14 @@ msgstr ""
 msgid "End"
 msgstr ""
 
-#: templates/ife-event-meta.php:106
+#: templates/ife-event-meta.php:112
 msgid "Event Website"
 msgstr ""
 
-#: templates/ife-event-meta.php:122
+#: templates/ife-event-meta.php:128
 msgid "Organizer"
 msgstr ""
 
-#: templates/ife-event-meta.php:135
+#: templates/ife-event-meta.php:151
 msgid "Organizer's Website"
 msgstr ""
