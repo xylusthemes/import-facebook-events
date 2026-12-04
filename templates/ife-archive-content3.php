@@ -24,7 +24,10 @@ if ( $event_address != '' && $venue_address != '' ) {
 }
 
 $ife_options  = get_option( IFE_OPTIONS );
-$accent_color = isset( $ife_options['accent_color'] ) ? $ife_options['accent_color'] : '#039ED7';
+$accent_color = isset( $ife_options['accent_color'] ) ? sanitize_hex_color( $ife_options['accent_color'] ) : '';
+if ( empty( $accent_color ) ) {
+	$accent_color = '#039ED7';
+}
 $time_format  = isset( $ife_options['time_format'] ) ? $ife_options['time_format'] : '12hours';
 // Define the time format string based on the selected option
 if ($time_format === '12hours') {
@@ -36,12 +39,10 @@ if ($time_format === '12hours') {
 }
 
 // Format the start and end dates
-$start_date        = gmdate('l, j F, ' . $time_format_string, $start_date_str);
-$event_url         = get_permalink();
-$target            = '';
-if ( 'yes' === $direct_link ){
+$start_date = gmdate( 'l, j F, ' . $time_format_string, $start_date_str );
+$event_url  = get_permalink();
+if ( 'yes' === $direct_link ) {
 	$event_url = get_post_meta( get_the_ID(), 'ife_event_link', true );
-	$target = 'target="_blank"';
 }
 
 ?>
@@ -50,11 +51,11 @@ if ( 'yes' === $direct_link ){
         <div class="ife-card-body" >
             <div class="ife-d-flex ife-border-bottom ife-pb-3 ife-align-items" >
                 <div class="ife-badge ife-bg-label ife-d-flex ife-flex-column ife-justify-content-center ife-px-3 ife-rounded-3 ife-me-3 ife-align-items" >
-                    <span class="ife-fw-bold ife-mt-5" ><?php echo esc_attr( date_i18n( 'M', $start_date_str ) ); ?></span>
-                    <span class="ife-fw-bold ife-mt-0 ife-mb-5 " ><?php echo esc_attr( date_i18n( 'd', $start_date_str ) ); ?></span>
+                    <span class="ife-fw-bold ife-mt-5" ><?php echo esc_html( date_i18n( 'M', $start_date_str ) ); ?></span>
+                    <span class="ife-fw-bold ife-mt-0 ife-mb-5 " ><?php echo esc_html( date_i18n( 'd', $start_date_str ) ); ?></span>
                 </div>
                 <div class="ife-w-75 ife-text-limit ife-fw-bold" >
-                    <a class="ife-text-deco" style="color:<?php echo esc_attr( $accent_color ); ?>;" href="<?php echo esc_url( $event_url ); ?>" <?php echo esc_attr( $target ); ?> ><span class="ife-card-title ife-mb-1" ><?php the_title(); ?></span></a>
+                    <a class="ife-text-deco" style="color:<?php echo esc_attr( $accent_color ); ?>;" href="<?php echo esc_url( $event_url ); ?>" <?php if ( 'yes' === $direct_link ) : ?>target="_blank" rel="noopener noreferrer"<?php endif; ?> ><span class="ife-card-title ife-mb-1" ><?php the_title(); ?></span></a>
                 </div>
             </div>
             <div class="ife-h-60">
@@ -65,7 +66,7 @@ if ( 'yes' === $direct_link ){
                         </svg>
                     </span>
                     <div >
-                        <p class="ife-mb-0"><?php echo esc_attr( $start_date ); ?></p>
+                        <p class="ife-mb-0"><?php echo esc_html( $start_date ); ?></p>
                     </div>
                 </div>
                 <div class="ife-d-flex ife-gap-2 ife-align-items" >
@@ -76,7 +77,7 @@ if ( 'yes' === $direct_link ){
                             </svg>
                         </span>
                         <div class="ife-w-90" >
-                            <p class="ife-mb-0 ife-text-limit" ><?php echo esc_attr( ucfirst( $event_address ) ); ?></p>
+                            <p class="ife-mb-0 ife-text-limit" ><?php echo esc_html( ucfirst( $event_address ) ); ?></p>
                         </div>
                     <?php } ?>
                 </div>

@@ -60,10 +60,11 @@ if ( ! class_exists( 'IFE_Plugin_Deactivation' ) ) {
             $user = wp_get_current_user();
             $headers = array( 'Content-Type' => 'application/json' );
             $args = array(
-                'method' =>'POST',
-                'body'    => json_encode(array('customer_email' => $user->user_email )),
+                'method'   => 'POST',
+                'body'     => wp_json_encode( array( 'customer_email' => $user->user_email ) ),
                 'blocking' => true,
-                'headers' => $headers,
+                'headers'  => $headers,
+                'timeout'  => 15,
             );
 
 		    $response = wp_remote_post( $url, $args );
@@ -75,63 +76,69 @@ if ( ! class_exists( 'IFE_Plugin_Deactivation' ) ) {
         }
 
         function submit_plugin_deactivation_feedback(){
-            if ( ! isset( $_REQUEST['nonce'] ) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), $this->prefix.'plugin_deactivation_feedback')) {
-                exit("nonce verification failed");
+            check_ajax_referer( $this->prefix . 'plugin_deactivation_feedback', 'nonce' );
+
+            if ( ! current_user_can( 'manage_options' ) ) {
+                wp_send_json_error( esc_html__( 'You do not have sufficient permissions to perform this action.', 'import-facebook-events' ), 403 );
             }
 
-            $url = $this->api_url.'feedback';
+            $url         = $this->api_url . 'feedback';
             $credentials = $this->generate_ticket();
-            if(!$credentials){
-                die();
-			}
+            if ( ! $credentials ) {
+                wp_send_json_error( esc_html__( 'Unable to submit feedback right now.', 'import-facebook-events' ) );
+            }
 
-			$credentials = json_decode($credentials);
-            $user = wp_get_current_user();
-            $timestamp = $credentials->timestamp;
-            $client_id = $credentials->client_id;
-            $client_secret = $credentials->client_secret;
-            $customer_email = $user->user_email;
-            $customer_name = $user->user_firstname. ' '.$user->user_lastname;
-            $deactivation_reason = isset( $_REQUEST['reason'] ) ? sanitize_text_field( wp_unslash ( $_REQUEST['reason'] ) ): '';
-            $deactivation_reason_message = $this->get_deactivation_reasons()[$deactivation_reason];
-            $customer_query = isset( $_REQUEST['customerQuery'] ) ? sanitize_text_field( wp_unslash ( $_REQUEST['customerQuery'] ) ): '';
+            $credentials = json_decode( $credentials );
+            if ( ! is_object( $credentials ) || empty( $credentials->timestamp ) || empty( $credentials->client_id ) || empty( $credentials->client_secret ) ) {
+                wp_send_json_error( esc_html__( 'Unable to submit feedback right now.', 'import-facebook-events' ) );
+            }
+
+            $user                        = wp_get_current_user();
+            $timestamp                   = (string) $credentials->timestamp;
+            $client_id                   = (string) $credentials->client_id;
+            $client_secret               = (string) $credentials->client_secret;
+            $customer_email              = $user->user_email;
+            $customer_name               = trim( $user->user_firstname . ' ' . $user->user_lastname );
+            $deactivation_reason         = isset( $_REQUEST['reason'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['reason'] ) ) : '';
+            $reasons                     = $this->get_deactivation_reasons();
+            $deactivation_reason_message = isset( $reasons[ $deactivation_reason ] ) ? $reasons[ $deactivation_reason ] : '';
+            $customer_query              = isset( $_REQUEST['customerQuery'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['customerQuery'] ) ) : '';
+            $customer_query              = function_exists( 'mb_substr' ) ? mb_substr( $customer_query, 0, 1000 ) : substr( $customer_query, 0, 1000 );
 
             $data = array(
-                "type" => "plugin_deactivation",
-                "site_url" => get_site_url(),
-                "customer_name" => $customer_name,
-                "customer_email" => $customer_email,
-                "plugin" => $this->slug,
-                "plugin_name" => 'Import Social Events',
-                "plugin_version" => $this->plugin_version,
-                "plugin_version" => $this->plugin_version,
-                "deactivation_reason" => $deactivation_reason,
-                "deactivation_reason_message" => $deactivation_reason_message,
-                "query" => $customer_query
+                'type'                        => 'plugin_deactivation',
+                'site_url'                    => get_site_url(),
+                'customer_name'               => $customer_name,
+                'customer_email'              => $customer_email,
+                'plugin'                      => $this->slug,
+                'plugin_name'                 => 'Import Social Events',
+                'plugin_version'              => $this->plugin_version,
+                'deactivation_reason'         => $deactivation_reason,
+                'deactivation_reason_message' => $deactivation_reason_message,
+                'query'                       => $customer_query,
             );
 
-            $plain_string = $customer_email .  $timestamp . $client_secret;
-            $sha512_hash  = hash("sha512", $plain_string);
+            $plain_string = $customer_email . $timestamp . $client_secret;
+            $sha512_hash  = hash( 'sha512', $plain_string );
 
-            $body = json_encode($data);
-            $headers = array( 'Content-Type' => 'application/json');
-            $headers['Client-Id'] = $client_id;
-            $headers['Timestamp'] = $timestamp;
+            $body                     = wp_json_encode( $data );
+            $headers                  = array( 'Content-Type' => 'application/json' );
+            $headers['Client-Id']     = $client_id;
+            $headers['Timestamp']     = $timestamp;
             $headers['Authorization'] = $sha512_hash;
-            $args = array(
-                'method' =>'POST',
-                'body' => $body,
+            $args                     = array(
+                'method'   => 'POST',
+                'body'     => $body,
                 'blocking' => true,
-                'headers' => $headers
+                'headers'  => $headers,
+                'timeout'  => 15,
             );
-			$response = wp_remote_post( $url, $args );
+            $response                 = wp_remote_post( $url, $args );
             if ( is_wp_error( $response ) ) {
-                $error_message = $response->get_error_message();
-                echo esc_attr( "Something went wrong: $error_message" );
-                exit();
+                wp_send_json_error( esc_html__( 'Something went wrong. Please try again.', 'import-facebook-events' ) );
             }
 
-            die(true);
+            wp_send_json_success();
         }
 
         public function deactivation_feedback_form() {
@@ -175,9 +182,10 @@ if ( ! class_exists( 'IFE_Plugin_Deactivation' ) ) {
                                         jQuery.ajax({
                                             type : "post",
                                             dataType : "json",
-                                            url : "<?php echo esc_url( admin_url('admin-ajax.php?action='.$this->prefix.'plugin_deactivation_feedback&nonce='.wp_create_nonce($this->prefix.'plugin_deactivation_feedback') ) ); ?>",
+                                            url : "<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>",
                                             data : {
-                                                action: "<?php echo esc_attr( $this->prefix ); ?>plugin_deactivation_feedback",
+                                                action: "<?php echo esc_js( $this->prefix ); ?>plugin_deactivation_feedback",
+                                                nonce: "<?php echo esc_js( wp_create_nonce( $this->prefix . 'plugin_deactivation_feedback' ) ); ?>",
                                                 reason: dataReason,
                                                 customerQuery: dataQuery
                                             },

@@ -4,6 +4,8 @@
  * Plugin URI:        http://xylusthemes.com/plugins/import-facebook-events/
  * Description:       Import Social Events allows you to import Facebook ( facebook.com ) events into your WordPress site.
  * Version:           1.9.2
+ * Requires at least: 5.8
+ * Requires PHP:      7.4
  * Author:            Xylus Themes
  * Author URI:        http://xylusthemes.com
  * License:           GPL-2.0+
@@ -58,8 +60,7 @@ if ( ! class_exists( 'Import_Facebook_Events' ) ) :
 				add_action( 'init', array( self::$instance, 'load_textdomain' ) );
 				add_action( 'plugins_loaded', array( self::$instance, 'load_authorize_class' ), 20 );
 				add_action( 'wp_enqueue_scripts', array( self::$instance, 'ife_enqueue_style' ) );
-				add_action( 'wp_enqueue_scripts', array( self::$instance, 'ife_enqueue_script' ) );
-				add_filter( 'plugin_action_links_' . plugin_basename(__FILE__), array( self::$instance, 'ife_setting_doc_links' ) );
+				add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( self::$instance, 'ife_setting_doc_links' ) );
 
 				self::$instance->includes();
 				self::$instance->common   = new Import_Facebook_Events_Common();
@@ -108,7 +109,7 @@ if ( ! class_exists( 'Import_Facebook_Events' ) ) :
 		 * @since 1.0.0
 		 */
 		public function __clone() {
-			_doing_it_wrong( __FUNCTION__, esc_attr__( 'Cheatin&#8217; huh?', 'import-facebook-events' ), '1.9.2' ); }
+			_doing_it_wrong( __FUNCTION__, esc_html__( 'Cheatin&#8217; huh?', 'import-facebook-events' ), '1.9.2' ); }
 
 		/**
 		 * A dummy magic method to prevent Import_Facebook_Events from being unserialized.
@@ -116,7 +117,7 @@ if ( ! class_exists( 'Import_Facebook_Events' ) ) :
 		 * @since 1.0.0
 		 */
 		public function __wakeup() {
-			_doing_it_wrong( __FUNCTION__, esc_attr__( 'Cheatin&#8217; huh?', 'import-facebook-events' ), '1.9.2' ); }
+			_doing_it_wrong( __FUNCTION__, esc_html__( 'Cheatin&#8217; huh?', 'import-facebook-events' ), '1.9.2' ); }
 
 
 		/**
@@ -239,7 +240,7 @@ if ( ! class_exists( 'Import_Facebook_Events' ) ) :
 			$upgrate_to_pro = '';
 			if( !ife_is_pro() ){
 				$upgrate_to_pro = sprintf(
-                    '<a href="%s" target="_blank" style="color:#1da867;font-weight: 900;">%s</a>',
+                    '<a href="%s" target="_blank" rel="noopener noreferrer" style="color:#1da867;font-weight: 900;">%s</a>',
                     esc_url( 'https://xylusthemes.com/plugins/import-facebook-events/' ),
                     esc_html__( 'Upgrade to Pro', 'import-facebook-events' )
                 );
@@ -252,7 +253,7 @@ if ( ! class_exists( 'Import_Facebook_Events' ) ) :
                     esc_html__( 'Setting', 'import-facebook-events' )
                 ),
                 'ife-event-docs' => sprintf(
-                    '<a target="_blank" href="%s">%s</a>',
+                    '<a target="_blank" rel="noopener noreferrer" href="%s">%s</a>',
                     esc_url( 'https://docs.xylusthemes.com/docs/import-facebook-events/' ),
                     esc_html__( 'Docs', 'import-facebook-events' )
                 ),
@@ -306,10 +307,13 @@ if ( ! class_exists( 'Import_Facebook_Events' ) ) :
 			// Enqueue script here.
 			$js_dir = IFE_PLUGIN_URL . 'assets/js/';
 			wp_enqueue_script( 'ife-ajax-pagi', $js_dir . 'ife-ajax-pagi.js', array( 'jquery' ), IFE_VERSION, true );
-			wp_localize_script( 'ife-ajax-pagi', 'ife_ajax', array(
-				'ajaxurl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'ife_ajax_pagi_nonce_action' ),
-			));
+			wp_localize_script(
+				'ife-ajax-pagi',
+				'ife_ajax',
+				array(
+					'ajaxurl' => admin_url( 'admin-ajax.php' ),
+				)
+			);
 		}
 
 	}

@@ -244,10 +244,10 @@ class IFEPRO_Feed_CPT {
 	}
 
 	public function handle_clear_cache_row_action() {
-		if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Permission denied.' );
+		if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Permission denied.', 'import-facebook-events' ) );
 		$feed_id = absint( $_GET['feed_id'] ?? 0 );
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ifeprofeed_clear_cache_' . $feed_id ) ) {
-			wp_die( 'Security check failed.' );
+		if ( ! $feed_id || IFEPRO_FEED_CPT !== get_post_type( $feed_id ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ifeprofeed_clear_cache_' . $feed_id ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'import-facebook-events' ) );
 		}
 		IFEPRO_Feed_API::instance()->clear_cache( $feed_id );
 		wp_safe_redirect( admin_url( 'edit.php?post_type=' . IFEPRO_FEED_CPT . '&ifeprofeed_cache_cleared=1' ) );
@@ -271,8 +271,7 @@ class IFEPRO_Feed_CPT {
 		wp_enqueue_style( 'import-facebook-events-admin', plugin_dir_url( __FILE__ ) . '../../assets/css/import-facebook-events-admin.css', array(), IFEPRO_FEED_VERSION, 'all' );
 
 		wp_enqueue_script( 'jquery-ui-datepicker' );
-		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion, PluginCheck.CodeAnalysis.EnqueuedResourceOffloading.OffloadedContent
-		wp_enqueue_style( 'jquery-ui-css', 'https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/themes/smoothness/jquery-ui.css' );
+		wp_enqueue_style( 'jquery-ui-css', IFE_PLUGIN_URL . 'assets/css/jquery-ui.css', array(), IFEPRO_FEED_VERSION );
 		wp_enqueue_script( 'ifeprofeed-admin', IFEPRO_FEED_URL . 'assets/feed-admin.js', array( 'jquery', 'jquery-ui-datepicker' ), IFEPRO_FEED_VERSION, true );
 		wp_localize_script( 'ifeprofeed-admin', 'ifeproFeedAdmin', array(
 			'ajax_url' => admin_url( 'admin-ajax.php' ),

@@ -82,7 +82,6 @@ class Import_Facebook_Events_Ical {
 	public function import_events_from_ics_content( $event_data = array(), $ics_content = '' ){
 		global $ife_events, $ife_errors;
 
-		error_reporting(0); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting
 		// Set time and memory limit.
 		set_time_limit(0); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
 		$xt_memory_limit = (int)str_replace( 'M', '',ini_get('memory_limit' ) ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
@@ -116,43 +115,32 @@ class Import_Facebook_Events_Ical {
 
 		$ical_url = html_entity_decode( str_replace( array( 'webcal://', 'webcals://' ), array( 'http://', 'https://' ), trim( $ical_url ) ) );
 
-		$ch = curl_init();
-		curl_setopt_array( $ch, array(
-			CURLOPT_URL            => $ical_url,
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_TIMEOUT        => 30,
-			CURLOPT_CONNECTTIMEOUT => 15,
-			CURLOPT_FOLLOWLOCATION => true,
-			CURLOPT_MAXREDIRS      => 10,
-			CURLOPT_ENCODING       => '',
-			CURLOPT_HTTPHEADER     => array(
-				'Accept: text/calendar,text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-				'Accept-Language: en-US,en;q=0.9',
-				'Sec-Fetch-Dest: document',
-				'Sec-Fetch-Mode: navigate',
-				'Sec-Fetch-Site: none',
-				'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-			),
-			CURLOPT_SSL_VERIFYPEER => false,
-			CURLOPT_SSL_VERIFYHOST => false,
-		) );
-
-		$response = curl_exec( $ch );
-
-		if ( curl_errno( $ch ) ) {
-			$ife_errors[] = sprintf( esc_html__( 'cURL Error: %s', 'import-facebook-events' ), curl_error( $ch ) );
-			if ( PHP_VERSION_ID < 80000 ) { @curl_close( $ch ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_close
+		if ( ! wp_http_validate_url( $ical_url ) ) {
+			$ife_errors[] = esc_html__( 'Invalid or unsafe iCal URL.', 'import-facebook-events' );
 			return false;
 		}
 
-		$http_code = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
-		if ( PHP_VERSION_ID < 80000 ) { @curl_close( $ch ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_close
+		$response = wp_safe_remote_get(
+			$ical_url,
+			array(
+				'timeout'     => 20,
+				'redirection' => 5,
+			)
+		);
 
-		if ( $http_code !== 200 ) {
+		if ( is_wp_error( $response ) ) {
+			/* translators: %s: error message */
+			$ife_errors[] = sprintf( esc_html__( 'HTTP Error: %s', 'import-facebook-events' ), $response->get_error_message() );
+			return false;
+		}
+
+		$http_code = wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $http_code ) {
+			/* translators: %d: HTTP status code */
 			$ife_errors[] = sprintf( esc_html__( 'Unable to retrieve content from URL (HTTP %d).', 'import-facebook-events' ), $http_code );
 			return false;
 		}
 
-		return $response;
+		return wp_remote_retrieve_body( $response );
 	}
 }

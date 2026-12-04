@@ -13,9 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 $ife_feed_id      = $meta['feed_id'] ?? 0;
 $ife_ticket_style = $meta['ticket_style'];
-$ife_btn_id       = 'ifeprofeed-ticket-btn-' . esc_attr( $event['id'] );
+$ife_btn_id       = 'ifeprofeed-ticket-btn-' . sanitize_html_class( (string) $event['id'] );
 $ife_is_free      = $event['is_free'];
-$ife_btn_label    = esc_html( $meta['register_label'] );
+$ife_btn_label    = $meta['register_label'];
 
 // Price display
 $ife_price_display = '';
@@ -49,7 +49,7 @@ if ( $meta['show_venue'] ) {
 <div class="ifeprofeed-event-card ifeprofeed-card-grid-item">
 
 	<?php if ( $meta['show_image'] ) : ?>
-	<a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener" class="ifeprofeed-card-image-link" tabindex="-1" aria-hidden="true">
+	<a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener noreferrer" class="ifeprofeed-card-image-link" tabindex="-1" aria-hidden="true">
 		<div class="ifeprofeed-card-image">
 			<?php if ( ! empty( $event['image_url'] ) ) : ?>
 			<img
@@ -73,7 +73,7 @@ if ( $meta['show_venue'] ) {
 		<?php endif; ?>
 
 		<h3 class="ifeprofeed-card-title">
-			<a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener">
+			<a href="<?php echo esc_url( $event['url'] ); ?>" target="_blank" rel="noopener noreferrer">
 				<?php echo esc_html( $event['name'] ); ?>
 			</a>
 		</h3>

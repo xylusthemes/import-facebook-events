@@ -30,42 +30,42 @@ $counts = $ife_events->common->ife_get_facebook_events_counts();
                                     <div class="ife-w-row" >
                                         <div class="ife-intro-section" >
                                             <div class="ife-w-box-content ife-intro-section-welcome" >
-                                                <h3><?php esc_attr_e( 'Getting started with Import Facebook Events', 'import-facebook-events' ); ?></h3>
-                                                <p style="margin-bottom: 25px;"><?php esc_attr_e( 'In this video, you can learn how to Import Facebook event into your website. Please watch this 5 minutes video to the end.', 'import-facebook-events' ); ?></p>
+                                                <h3><?php esc_html_e( 'Getting started with Import Facebook Events', 'import-facebook-events' ); ?></h3>
+                                                <p style="margin-bottom: 25px;"><?php esc_html_e( 'In this video, you can learn how to Import Facebook event into your website. Please watch this 5 minutes video to the end.', 'import-facebook-events' ); ?></p>
                                             </div>
                                             <div class="ife-w-box-content ife-intro-section-ifarme" >
                                                 <iframe width="850" height="450" src="https://www.youtube.com/embed/OtiUJlZ4R4E?si=QO0qStRnwyscKBzX" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen=""></iframe>
                                             </div>
                                             <div class="ife-intro-section-links wp-core-ui" >
-                                                <a class="ife-intro-section-link-tag button ife-button-primary button-hero" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=facebook_events' ) ); ?>" target="_blank"><?php esc_attr_e( 'Add New Event', 'import-facebook-events' ); ?></a>
-                                                <a class="ife-intro-section-link-tag button ife-button-secondary button-hero" href="<?php echo esc_url( admin_url( 'admin.php?page=facebook_import&tab=settings' ) ); ?>"target="_blank"><?php esc_attr_e( 'Settings', 'import-facebook-events' ); ?></a>
-                                                <a class="ife-intro-section-link-tag button ife-button-secondary button-hero" href="https://docs.xylusthemes.com/docs/import-facebook-events/" target="_blank"><?php esc_attr_e( 'Documentation', 'import-facebook-events' ); ?></a>
+                                                <a class="ife-intro-section-link-tag button ife-button-primary button-hero" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=facebook_events' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Add New Event', 'import-facebook-events' ); ?></a>
+                                                <a class="ife-intro-section-link-tag button ife-button-secondary button-hero" href="<?php echo esc_url( admin_url( 'admin.php?page=facebook_import&tab=settings' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Settings', 'import-facebook-events' ); ?></a>
+                                                <a class="ife-intro-section-link-tag button ife-button-secondary button-hero" href="https://docs.xylusthemes.com/docs/import-facebook-events/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Documentation', 'import-facebook-events' ); ?></a>
                                             </div>
                                         </div>
 
                                         <div class="ife-counter-main-container" >
                                             <div class="ife-col-sm-3" >
                                                 <div class="ife-w-box " >
-                                                    <p class="ife_dash_count"><?php echo esc_attr( $counts['all'] ); ?></p>
-                                                    <span><strong><?php esc_attr_e( 'Total Events', 'import-facebook-events' ); ?></strong></span>
+                                                    <p class="ife_dash_count"><?php echo esc_html( $counts['all'] ); ?></p>
+                                                    <span><strong><?php esc_html_e( 'Total Events', 'import-facebook-events' ); ?></strong></span>
                                                 </div>
                                             </div>
                                             <div class="ife-col-sm-3" >
                                                 <div class="ife-w-box " >
-                                                    <p class="ife_dash_count"><?php echo esc_attr( $counts['upcoming'] ); ?></p>
-                                                    <span><strong><?php esc_attr_e( 'Upcoming Events', 'import-facebook-events' ); ?></strong></span>
+                                                    <p class="ife_dash_count"><?php echo esc_html( $counts['upcoming'] ); ?></p>
+                                                    <span><strong><?php esc_html_e( 'Upcoming Events', 'import-facebook-events' ); ?></strong></span>
                                                 </div>
                                             </div>
                                             <div class="ife-col-sm-3" >
                                                 <div class="ife-w-box " >
-                                                    <p class="ife_dash_count"><?php echo esc_attr( $counts['past'] ); ?></p>
-                                                    <span><strong><?php esc_attr_e( 'Past Events', 'import-facebook-events' ); ?></strong></span>
+                                                    <p class="ife_dash_count"><?php echo esc_html( $counts['past'] ); ?></p>
+                                                    <span><strong><?php esc_html_e( 'Past Events', 'import-facebook-events' ); ?></strong></span>
                                                 </div>
                                             </div>
                                             <div class="ife-col-sm-3" >
                                                 <div class="ife-w-box " >
-                                                    <p class="ife_dash_count"><?php echo esc_attr( IFE_VERSION ); ?></p>
-                                                    <span><strong><?php esc_attr_e( 'Version', 'import-facebook-events' ); ?></strong></span>
+                                                    <p class="ife_dash_count"><?php echo esc_html( IFE_VERSION ); ?></p>
+                                                    <span><strong><?php esc_html_e( 'Version', 'import-facebook-events' ); ?></strong></span>
                                                 </div>
                                             </div>
                                         </div>

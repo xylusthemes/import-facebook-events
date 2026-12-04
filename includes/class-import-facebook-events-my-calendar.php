@@ -298,7 +298,7 @@ class Import_Facebook_Events_My_Calendar {
 
 				$location_table = my_calendar_locations_table();
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, PluginCheck.Security.DirectDB.UnescapedDBParameter
-				$location_id = $wpdb->get_var( $wpdb->prepare( "SELECT `location_id` FROM {$location_table} WHERE `location_label` = %s", esc_sql( $event_label ) ) ); // cache ok, db call ok.
+				$location_id = $wpdb->get_var( $wpdb->prepare( "SELECT `location_id` FROM {$location_table} WHERE `location_label` = %s", $event_label ) ); // cache ok, db call ok.
 				if ( $location_id > 0 && is_numeric( $location_id ) && ! empty( $location_id ) ) {
 
 					$where            = array( 'location_id' => (int) $location_id );

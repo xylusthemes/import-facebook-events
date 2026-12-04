@@ -43,16 +43,16 @@ if($time_format == '12hours' ){
 	if ( gmdate( 'Y-m-d', strtotime($start_date_str) ) === gmdate( 'Y-m-d', strtotime($end_date_str) ) ) {
 		?>
 		<strong><?php esc_html_e( 'Date', 'import-facebook-events' ); ?>:</strong>
-		<p><?php echo esc_attr( $start_date_formated ); ?></p>
+		<p><?php echo esc_html( $start_date_formated ); ?></p>
 
 		<strong><?php esc_html_e( 'Time', 'import-facebook-events' ); ?>:</strong>
 
 		<p>
 		<?php
 		if ( $start_time !== $end_time ) {
-				echo esc_attr( $start_time . ' - ' . $end_time );
+				echo esc_html( $start_time . ' - ' . $end_time );
 		} else {
-			echo esc_attr( $start_time );
+			echo esc_html( $start_time );
 		}
 		?>
 		</p>
@@ -60,26 +60,32 @@ if($time_format == '12hours' ){
 	} else {
 		?>
 		<strong><?php esc_html_e( 'Start', 'import-facebook-events' ); ?>:</strong>
-		<p><?php echo esc_attr( $start_date_formated . ' - ' . $start_time ); ?></p>
+		<p><?php echo esc_html( $start_date_formated . ' - ' . $start_time ); ?></p>
 
 		<strong><?php esc_html_e( 'End', 'import-facebook-events' ); ?>:</strong>
-		<p><?php echo esc_attr( $end_date_formated . ' - ' . $end_time ); ?></p>
+		<p><?php echo esc_html( $end_date_formated . ' - ' . $end_time ); ?></p>
 		<?php
 	}
 
 	$eve_tags         = array();
 	$eve_cats         = array();
 	$event_categories = wp_get_post_terms( $event_id, $ife_events->cpt->get_event_categroy_taxonomy() );
-	if ( ! empty( $event_categories ) ) {
+	if ( ! empty( $event_categories ) && ! is_wp_error( $event_categories ) ) {
 		foreach ( $event_categories as $event_category ) {
-			$eve_cats[] = '<a href="' . esc_url( get_term_link( $event_category->term_id ) ) . '">' . $event_category->name . '</a>';
+			$term_link = get_term_link( $event_category->term_id );
+			if ( ! is_wp_error( $term_link ) ) {
+				$eve_cats[] = '<a href="' . esc_url( $term_link ) . '">' . esc_html( $event_category->name ) . '</a>';
+			}
 		}
 	}
 
 	$event_tags = wp_get_post_terms( $event_id, $ife_events->cpt->get_event_tag_taxonomy() );
-	if ( ! empty( $event_tags ) ) {
+	if ( ! empty( $event_tags ) && ! is_wp_error( $event_tags ) ) {
 		foreach ( $event_tags as $event_tag ) {
-			$eve_tags[] = '<a href="' . esc_url( get_term_link( $event_tag->term_id ) ) . '">' . $event_tag->name . '</a>';
+			$term_link = get_term_link( $event_tag->term_id );
+			if ( ! is_wp_error( $term_link ) ) {
+				$eve_tags[] = '<a href="' . esc_url( $term_link ) . '">' . esc_html( $event_tag->name ) . '</a>';
+			}
 		}
 	}
 
@@ -103,7 +109,7 @@ if($time_format == '12hours' ){
 	<?php if ( ! empty( $website ) ) { ?>
 		<div class="website_wrap">
 			<strong><?php esc_html_e( 'Website', 'import-facebook-events' ); ?>:</strong><br/>
-			<a href="<?php echo esc_url( $website ); ?>"><?php esc_attr_e( 'Event Website', 'import-facebook-events' ); ?></a>
+			<a href="<?php echo esc_url( $website ); ?>"><?php esc_html_e( 'Event Website', 'import-facebook-events' ); ?></a>
 		</div>
 	<?php } ?>
 
@@ -120,17 +126,27 @@ if($time_format == '12hours' ){
 		?>
 		<div class="organizer">
 			<div class="titlemain"><?php esc_html_e( 'Organizer', 'import-facebook-events' ); ?></div>
-			<p><?php echo esc_attr( $org_name ); ?></p>
+			<p><?php echo esc_html( $org_name ); ?></p>
 			</div>
-			<?php if ( ! empty( $org_email ) ) { ?>
-				<strong style="display: block;"><?php esc_html_e( 'Email', 'import-facebook-events' ); ?>:</strong>
-				<a href="<?php echo esc_attr( 'mailto:' . $org_email ); ?>"><?php echo esc_attr( $org_email ); ?></a>
-			<?php } ?>
-			<?php if ( ! empty( $org_phone ) ) { ?>
+			<?php
+			if ( ! empty( $org_email ) ) {
+				$safe_email = sanitize_email( $org_email );
+				if ( ! empty( $safe_email ) ) {
+					?>
+					<strong style="display: block;"><?php esc_html_e( 'Email', 'import-facebook-events' ); ?>:</strong>
+					<a href="<?php echo esc_url( 'mailto:' . antispambot( $safe_email ) ); ?>"><?php echo esc_html( antispambot( $safe_email ) ); ?></a>
+					<?php
+				}
+			}
+			?>
+			<?php
+			if ( ! empty( $org_phone ) ) {
+				$safe_phone = preg_replace( '/[^0-9+\-\(\)\s]/', '', $org_phone );
+				?>
 				<strong style="display: block;"><?php esc_html_e( 'Phone', 'import-facebook-events' ); ?>:</strong>
-				<a href="<?php echo esc_attr( 'tel:' . $org_phone ); ?>"><?php echo esc_attr( $org_phone ); ?></a>
+				<a href="<?php echo esc_url( 'tel:' . $safe_phone ); ?>"><?php echo esc_html( $org_phone ); ?></a>
 			<?php } ?>
-			<?php if ( ! empty( $website ) ) { ?>
+			<?php if ( ! empty( $org_url ) ) { ?>
 				<strong style="display: block;"><?php esc_html_e( 'Website', 'import-facebook-events' ); ?>:</strong>
 				<a href="<?php echo esc_url( $org_url ); ?>"><?php esc_html_e( "Organizer's Website", 'import-facebook-events' ); ?></a>
 				<?php
@@ -166,7 +182,7 @@ if ( ! empty( $venue_name  ) || ! empty( $venue_address  ) || ( ! empty( $venue[
 	<div class="organizermain library">
 		<div class="venue">
 			<div class="titlemain"> <?php esc_html_e( 'Venue', 'import-facebook-events' ); ?> </div>
-			<p><?php echo esc_attr( $venue_name ); ?></p>
+			<p><?php echo esc_html( $venue_name ); ?></p>
 			<?php
 			if ( ! empty( $venue_address ) ) {
 				echo '<p><i>' . esc_html( $venue_address ) . '</i></p>';
@@ -184,39 +200,41 @@ if ( ! empty( $venue_name  ) || ! empty( $venue_address  ) || ( ! empty( $venue[
 			?>
 		</div>
 		<?php
-		$q = '';
+		$q       = '';
 		$lat_lng = '';
 		if ( ! empty( $venue['lat'] ) && ! empty( $venue['lon'] ) ) {
-			$lat_lng = esc_attr( $venue['lat'] ) . ',' . esc_attr( $venue['lon'] );
+			$lat_lng = $venue['lat'] . ',' . $venue['lon'];
 		}
 		if ( ! empty( $venue_name ) ) {
-			$q = esc_attr( $venue_name );
+			$q = $venue_name;
 		}
-		if( ! empty( $venue_name ) && ! empty( $venue_address ) ){
-			$q = esc_attr( $venue_name ).', '.esc_attr( $venue_address );
+		if ( ! empty( $venue_name ) && ! empty( $venue_address ) ) {
+			$q = $venue_name . ', ' . $venue_address;
 		}
-		if(empty($q)){
+		if ( empty( $q ) ) {
 			$q = $lat_lng;
 		}
 		if ( ! empty( $q ) ) {
 			$params = array(
-				'q' => $q
+				'q' => $q,
 			);
 			if ( ! empty( $lat_lng ) ) {
 				$params['center'] = $lat_lng;
 			}
-			$query = http_build_query($params);
-			if( empty( $map_api_key ) ){
-				$full_address = str_replace( ' ', '%20', $venue_address ) .','. $venue['city'] .','. $venue['state'] .','. $venue['country'].'+(' . str_replace( ' ', '%20', $venue_name ) . ')';	
+			$query = http_build_query( $params );
+			if ( empty( $map_api_key ) ) {
+				$full_address = rawurlencode( trim( $venue_address . ',' . $venue['city'] . ',' . $venue['state'] . ',' . $venue['country'] . ' (' . $venue_name . ')', ',' ) );
+				$map_embed    = 'https://maps.google.com/maps?q=' . $full_address . '&hl=es;z=14&output=embed';
 				?>
 				<div class="map">
-					<iframe src="https://maps.google.com/maps?q=<?php echo esc_attr( $full_address ); ?>&hl=es;z=14&output=embed" width="100%" height="350" frameborder="0" style="border:0; margin:0;" allowfullscreen></iframe>
+					<iframe src="<?php echo esc_url( $map_embed ); ?>" width="100%" height="350" frameborder="0" style="border:0; margin:0;" allowfullscreen></iframe>
 				</div>
 				<?php
-			}else{ 
+			} else {
+				$map_embed = 'https://www.google.com/maps/embed/v1/place?key=' . rawurlencode( $map_api_key ) . '&' . $query;
 				?>
 				<div class="map">
-					<iframe src="https://www.google.com/maps/embed/v1/place?key=<?php echo esc_attr( $map_api_key ); ?>&<?php echo esc_attr( $query ); ?>" width="100%" height="350" frameborder="0" style="border:0; margin:0;" allowfullscreen></iframe>
+					<iframe src="<?php echo esc_url( $map_embed ); ?>" width="100%" height="350" frameborder="0" style="border:0; margin:0;" allowfullscreen></iframe>
 				</div>
 				<?php
 			}

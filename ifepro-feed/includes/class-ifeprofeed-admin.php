@@ -151,7 +151,7 @@ class IFEPRO_Feed_Admin {
 									<br><span style="color:#005AE0;font-weight:bold;">
 										<?php
 										/* translators: %s: link to pro version */
-										echo wp_kses_post( sprintf( __( 'Available in %s version.', 'import-facebook-events' ), '<a href="https://xylusthemes.com/plugins/import-facebook-events/" target="_blank" style="color:#005AE0;text-decoration:underline;">Pro</a>' ) );
+										echo wp_kses_post( sprintf( __( 'Available in %s version.', 'import-facebook-events' ), '<a href="https://xylusthemes.com/plugins/import-facebook-events/" target="_blank" rel="noopener noreferrer" style="color:#005AE0;text-decoration:underline;">Pro</a>' ) );
 										?>
 									</span>
 								<?php endif; ?>
@@ -170,7 +170,7 @@ class IFEPRO_Feed_Admin {
 									<br><span style="color:#005AE0;font-weight:bold;">
 										<?php
 										/* translators: %s: link to pro version */
-										echo wp_kses_post( sprintf( __( 'Available in %s version.', 'import-facebook-events' ), '<a href="https://xylusthemes.com/plugins/import-facebook-events/" target="_blank" style="color:#005AE0;text-decoration:underline;">Pro</a>' ) );
+										echo wp_kses_post( sprintf( __( 'Available in %s version.', 'import-facebook-events' ), '<a href="https://xylusthemes.com/plugins/import-facebook-events/" target="_blank" rel="noopener noreferrer" style="color:#005AE0;text-decoration:underline;">Pro</a>' ) );
 										?>
 									</span>
 								<?php endif; ?>
@@ -194,7 +194,7 @@ class IFEPRO_Feed_Admin {
 								class="large-text" placeholder="e.g. https://www.facebook.com/events/ical/upcoming/?uid=...&key=..."><?php echo esc_textarea( $meta['ical_url'] ); ?></textarea>
 							<p class="description">
 								<?php if ( ! ife_is_pro() ) : ?>
-									<?php esc_html_e( 'Enter Facebook iCal export URL.', 'import-facebook-events' ); ?> <a href="https://xylusthemes.com/plugins/import-facebook-events/" target="_blank" style="color:#005AE0;font-weight:bold;"><?php esc_html_e( 'Upgrade to Pro', 'import-facebook-events' ); ?></a> <?php esc_html_e( 'to import from multiple iCal URLs.', 'import-facebook-events' ); ?>
+									<?php esc_html_e( 'Enter Facebook iCal export URL.', 'import-facebook-events' ); ?> <a href="https://xylusthemes.com/plugins/import-facebook-events/" target="_blank" rel="noopener noreferrer" style="color:#005AE0;font-weight:bold;"><?php esc_html_e( 'Upgrade to Pro', 'import-facebook-events' ); ?></a> <?php esc_html_e( 'to import from multiple iCal URLs.', 'import-facebook-events' ); ?>
 								<?php else : ?>
 									<?php esc_html_e( 'Enter Facebook iCal export URLs, separated by commas or newlines.', 'import-facebook-events' ); ?>
 								<?php endif; ?>
@@ -531,8 +531,8 @@ class IFEPRO_Feed_Admin {
 	public function save_meta( $post_id ) {
 		if ( ! isset( $_POST['ifeprofeed_nonce'] ) ) return;
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ifeprofeed_nonce'] ) ), 'ifeprofeed_save_meta' ) ) return;
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
-		if ( ! current_user_can( 'edit_post', $post_id ) ) return;
+		if ( wp_is_post_revision( $post_id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) return;
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $post_id ) || IFEPRO_FEED_CPT !== get_post_type( $post_id ) ) return;
 
 		$source_fields = array(
 			'_ifeprofeed_source_type',
@@ -586,6 +586,23 @@ class IFEPRO_Feed_Admin {
 						$value = 'card-grid';
 					}
 				}
+				if ( '_ifeprofeed_pagination_type' === $field ) {
+					$allowed_pagination = array( 'ajax', 'load_more', 'infinite_scroll', 'none' );
+					if ( ! in_array( $value, $allowed_pagination, true ) ) {
+						$value = 'ajax';
+					}
+				}
+				if ( '_ifeprofeed_ical_url' === $field && '' !== $value ) {
+					$raw_urls   = preg_split( '/[\r\n,]+/', $value );
+					$clean_urls = array();
+					foreach ( $raw_urls as $u ) {
+						$u = esc_url_raw( trim( $u ) );
+						if ( ! empty( $u ) && wp_http_validate_url( $u ) ) {
+							$clean_urls[] = $u;
+						}
+					}
+					$value = implode( "\n", $clean_urls );
+				}
 				update_post_meta( $post_id, $field, $value );
 			}
 		}
@@ -599,7 +616,8 @@ class IFEPRO_Feed_Admin {
 		}
 
 		if ( isset( $_POST['_ifeprofeed_custom_css'] ) ) {
-			update_post_meta( $post_id, '_ifeprofeed_custom_css', wp_strip_all_tags( wp_unslash( $_POST['_ifeprofeed_custom_css'] ) ) );
+			$clean_css = preg_replace( '/[<>]/', '', wp_strip_all_tags( wp_unslash( $_POST['_ifeprofeed_custom_css'] ) ) );
+			update_post_meta( $post_id, '_ifeprofeed_custom_css', $clean_css );
 		}
 
 		if ( isset( $_POST['_ifeprofeed_cache_duration'] ) ) {
@@ -635,7 +653,9 @@ class IFEPRO_Feed_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Permission denied.', 'import-facebook-events' ) );
 		$feed_id = absint( $_GET['feed_id'] ?? 0 );
 		$nonce   = sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) );
-		if ( ! wp_verify_nonce( $nonce, 'ifeprofeed_clear_cache_' . $feed_id ) ) wp_die( esc_html__( 'Security check failed.', 'import-facebook-events' ) );
+		if ( ! $feed_id || IFEPRO_FEED_CPT !== get_post_type( $feed_id ) || ! wp_verify_nonce( $nonce, 'ifeprofeed_clear_cache_' . $feed_id ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'import-facebook-events' ) );
+		}
 		IFEPRO_Feed_API::instance()->clear_cache( $feed_id );
 		wp_safe_redirect( admin_url( 'edit.php?post_type=' . IFEPRO_FEED_CPT . '&ifeprofeed_cache_cleared=1' ) );
 		exit;

@@ -64,7 +64,7 @@ class IFEPRO_Feed_API {
 	 */
 	public function get_events( $feed_id, $force = false, $page_requested = 1 ) {
 		$meta     = $this->get_feed_meta( $feed_id );
-		$per_page = absint( $meta['per_page'] ?: 12 );
+		$per_page = max( 1, min( 100, absint( $meta['per_page'] ?: 12 ) ) );
 		$duration = absint( $meta['cache_duration'] ) * MINUTE_IN_SECONDS;
 
 		if ( ! $force ) {
@@ -88,14 +88,18 @@ class IFEPRO_Feed_API {
 
 		// Fetch ALL remaining pages synchronously so the front-end
 		// always gets the complete set of events on the very first load.
-		while ( ! empty( $response['has_more'] ) && ! empty( $response['cursor'] ) ) {
-			$r2 = $this->fetch_page( $meta, $response['cursor'] );
-			if ( is_wp_error( $r2 ) ) {
+		$max_pages  = max( 1, absint( apply_filters( 'ife_max_import_pages', 50 ) ) );
+		$page_count = 1;
+		while ( ! empty( $response['has_more'] ) && ! empty( $response['cursor'] ) && $page_count < $max_pages ) {
+			$prev_cursor = $response['cursor'];
+			$r2          = $this->fetch_page( $meta, $prev_cursor );
+			if ( is_wp_error( $r2 ) || ! is_array( $r2 ) || empty( $r2['events'] ) ) {
 				break;
 			}
-			$events = array_merge( $events, $r2['events'] ?? array() );
-			$response['has_more'] = ! empty( $r2['has_more'] );
+			$events               = array_merge( $events, $r2['events'] );
 			$response['cursor']   = $r2['cursor'] ?? '';
+			$response['has_more'] = ! empty( $r2['has_more'] ) && ! empty( $response['cursor'] ) && $response['cursor'] !== $prev_cursor;
+			$page_count++;
 		}
 
 		$events = $this->dedup( $events );
@@ -211,7 +215,7 @@ class IFEPRO_Feed_API {
 		$nonce       = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 		$expected   = md5( 'ifeprofeed_bg_' . $feed_id . wp_salt() );
 
-		if ( ! $feed_id || ! hash_equals( $expected, $nonce ) ) {
+		if ( ! $feed_id || IFEPRO_FEED_CPT !== get_post_type( $feed_id ) || ! hash_equals( $expected, $nonce ) ) {
 			wp_die();
 		}
 
@@ -219,10 +223,12 @@ class IFEPRO_Feed_API {
 		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
 		set_time_limit( 300 );
 
-		$meta     = $this->get_feed_meta( $feed_id );
-		$lock_key = self::LOCK_PREFIX . 'running_' . $feed_id;
+		$meta      = $this->get_feed_meta( $feed_id );
+		$lock_key  = self::LOCK_PREFIX . 'running_' . $feed_id;
+		$max_pages = max( 1, absint( apply_filters( 'ife_max_import_pages', 50 ) ) );
 
-		while ( $cursor ) {
+		while ( $cursor && $scrape_page <= $max_pages ) {
+			$prev_cursor = $cursor;
 			// Check if we already fetched this page by checking postmeta cursor
 			$saved_next_cursor = get_post_meta( $feed_id, '_ifeprofeed_next_cursor', true );
 			$saved_next_page   = get_post_meta( $feed_id, '_ifeprofeed_next_page', true );
@@ -230,14 +236,16 @@ class IFEPRO_Feed_API {
 			if ( $saved_next_page > $scrape_page ) {
 				// We already processed this page
 				$cursor = $saved_next_cursor;
-				if ( ! $cursor ) break;
+				if ( ! $cursor || $cursor === $prev_cursor ) {
+					break;
+				}
 				$scrape_page++;
 				continue;
 			}
 
 			$response = $this->fetch_page( $meta, $cursor );
 
-			if ( is_wp_error( $response ) ) {
+			if ( is_wp_error( $response ) || ! is_array( $response ) || empty( $response['events'] ) ) {
 				break;
 			}
 
@@ -251,8 +259,9 @@ class IFEPRO_Feed_API {
 				$this->trigger_bg_image_batch( $feed_id, $events );
 			}
 
-			$has_more = ! empty( $response['has_more'] ) && ! empty( $response['cursor'] );
-			$cursor   = $has_more ? $response['cursor'] : '';
+			$next_cursor = $response['cursor'] ?? '';
+			$has_more    = ! empty( $response['has_more'] ) && ! empty( $next_cursor ) && $next_cursor !== $prev_cursor;
+			$cursor      = $has_more ? $next_cursor : '';
 
 			if ( $has_more ) {
 				update_post_meta( $feed_id, '_ifeprofeed_next_cursor', $cursor );
@@ -388,12 +397,20 @@ class IFEPRO_Feed_API {
 		if ( ! hash_equals( $expected, $nonce ) ) {
 			wp_die();
 		}
+		if ( $feed_id > 0 && IFEPRO_FEED_CPT !== get_post_type( $feed_id ) ) {
+			wp_die();
+		}
 
 		ignore_user_abort( true );
 		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
 		set_time_limit( 120 );
 
-		$event_ids = array_filter( array_map( 'trim', explode( ',', $ids_raw ) ) );
+		$event_ids = array_filter(
+			array_map( 'trim', explode( ',', $ids_raw ) ),
+			static function ( $id ) {
+				return (bool) preg_match( '/^[a-zA-Z0-9_-]+$/', $id );
+			}
+		);
 		$db        = IFEPRO_Feed_DB::instance();
 
 		foreach ( $event_ids as $event_id ) {
@@ -502,11 +519,17 @@ class IFEPRO_Feed_API {
 	private function update_all_feeds_image( $event_id, $image_url ) {
 		global $wpdb;
 
+		$like_prefix  = $wpdb->esc_like( '_transient_ifeprofeed_' ) . '%';
+		$like_timeout = $wpdb->esc_like( '_transient_timeout_' ) . '%';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$transient_keys = $wpdb->get_col(
-			"SELECT option_name FROM {$wpdb->options}
-			 WHERE option_name LIKE '_transient_ifeprofeed_%'
-			 AND option_name NOT LIKE '_transient_timeout_%'"
+			$wpdb->prepare(
+				"SELECT option_name FROM {$wpdb->options}
+				 WHERE option_name LIKE %s
+				 AND option_name NOT LIKE %s",
+				$like_prefix,
+				$like_timeout
+			)
 		);
 
 		foreach ( $transient_keys as $option_name ) {
@@ -579,7 +602,7 @@ class IFEPRO_Feed_API {
 						'action'    => 'ifeprofeed_bg_fetch_images',
 						'feed_id'   => 0,
 						'event_ids' => implode( ',', $batch ),
-						'nonce'     => wp_create_nonce( 'ifeprofeed_img_0' ),
+						'nonce'     => md5( 'ifeprofeed_img_0' . wp_salt() ),
 					),
 				)
 			);
@@ -597,7 +620,7 @@ class IFEPRO_Feed_API {
 		$meta['is_preview'] = true;
 		$feed_id = absint( $meta['feed_id'] ?? 0 );
 
-		$preview_hash = md5( serialize( array(
+		$preview_hash = md5( wp_json_encode( array(
 			$meta['source_type'] ?? '',
 			$meta['page_id'] ?? '',
 			$meta['group_id'] ?? '',
@@ -691,9 +714,15 @@ class IFEPRO_Feed_API {
 			}
 		} elseif ( empty( $feed_id ) ) {
 			// If feed_id is 0 / empty, clear all event details transients
+			$like_trans   = $wpdb->esc_like( '_transient_ifepro_event_details_' ) . '%';
+			$like_timeout = $wpdb->esc_like( '_transient_timeout_ifepro_event_details_' ) . '%';
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->query(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_ifepro_event_details_%' OR option_name LIKE '_transient_timeout_ifepro_event_details_%'"
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+					$like_trans,
+					$like_timeout
+				)
 			);
 		}
 
@@ -862,24 +891,24 @@ class IFEPRO_Feed_API {
 					$all_events[]             = $norm_item;
 				} else {
 					$all_events[] = array(
-						'id'             => $event_id ?: md5( $parsed['url'] ),
+						'id'             => sanitize_text_field( $event_id ?: md5( $parsed['url'] ) ),
 						'is_fb_event'    => $is_fb_event,
-						'name'           => $parsed['name'],
-						'url'            => $parsed['url'],
+						'name'           => sanitize_text_field( $parsed['name'] ?? '' ),
+						'url'            => esc_url_raw( $parsed['url'] ?? '' ),
 						'status'         => 'CONFIRMED',
-						'start_local'    => $parsed['start_local'] ?? '',
-						'start_utc'      => $parsed['start_local'] ?? '',
-						'end_local'      => $parsed['end_local']   ?? '',
-						'end_utc'        => $parsed['end_local']   ?? '',
+						'start_local'    => sanitize_text_field( $parsed['start_local'] ?? '' ),
+						'start_utc'      => sanitize_text_field( $parsed['start_local'] ?? '' ),
+						'end_local'      => sanitize_text_field( $parsed['end_local'] ?? '' ),
+						'end_utc'        => sanitize_text_field( $parsed['end_local'] ?? '' ),
 						'timezone'       => '',
-						'image_url'      => $event_image,
+						'image_url'      => esc_url_raw( $event_image ),
 						'is_online'      => false,
 						'placeholder'    => empty( $event_image ),
-						'venue_name'     => $parsed['location'],
+						'venue_name'     => sanitize_text_field( $parsed['location'] ?? '' ),
 						'venue_address'  => '',
 						'venue_city'     => '',
-						'organizer_name' => $parsed['organizer_name'] ?? '',
-						'organizer_url'  => $parsed['organizer_url']  ?? '',
+						'organizer_name' => sanitize_text_field( $parsed['organizer_name'] ?? '' ),
+						'organizer_url'  => esc_url_raw( $parsed['organizer_url'] ?? '' ),
 						'category'       => '',
 						'category_id'    => '',
 						'tags'           => array(),
@@ -930,43 +959,30 @@ class IFEPRO_Feed_API {
 	private function parse_ical_feed( $ical_url ) {
 		$ical_url = html_entity_decode( str_replace( array( 'webcal://', 'webcals://' ), array( 'http://', 'https://' ), trim( $ical_url ) ) );
 
-		$ch = curl_init();
-		curl_setopt_array( $ch, array(
-			CURLOPT_URL            => $ical_url,
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_TIMEOUT        => 30,
-			CURLOPT_CONNECTTIMEOUT => 15,
-			CURLOPT_FOLLOWLOCATION => true,
-			CURLOPT_MAXREDIRS      => 10,
-			CURLOPT_ENCODING       => '',
-			CURLOPT_HTTPHEADER     => array(
-				'Accept: text/calendar,text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-				'Accept-Language: en-US,en;q=0.9',
-				'Sec-Fetch-Dest: document',
-				'Sec-Fetch-Mode: navigate',
-				'Sec-Fetch-Site: none',
-				'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-			),
-			CURLOPT_SSL_VERIFYPEER => false,
-			CURLOPT_SSL_VERIFYHOST => false,
-		) );
-
-		$body = curl_exec( $ch );
-
-		if ( curl_errno( $ch ) ) {
-			$err = curl_error( $ch );
-			if ( PHP_VERSION_ID < 80000 ) { @curl_close( $ch ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_close
-			return new WP_Error( 'ifeprofeed_ical_curl_error', sprintf( __( 'cURL error: %s', 'import-facebook-events' ), $err ) );
+		if ( ! wp_http_validate_url( $ical_url ) ) {
+			return new WP_Error( 'ifeprofeed_ical_invalid_url', __( 'Invalid or unsafe iCal URL.', 'import-facebook-events' ) );
 		}
 
-		$code = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
-		if ( PHP_VERSION_ID < 80000 ) { @curl_close( $ch ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_close
+		$response = wp_safe_remote_get(
+			$ical_url,
+			array(
+				'timeout'     => 20,
+				'redirection' => 5,
+			)
+		);
 
+		if ( is_wp_error( $response ) ) {
+			/* translators: %s: error message */
+			return new WP_Error( 'ifeprofeed_ical_http_error', sprintf( __( 'HTTP request error: %s', 'import-facebook-events' ), $response->get_error_message() ) );
+		}
+
+		$code = wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $code ) {
 			/* translators: %d: HTTP status code */
 			return new WP_Error( 'ifeprofeed_ical_http_error', sprintf( __( 'HTTP error code: %d', 'import-facebook-events' ), $code ) );
 		}
 
+		$body = wp_remote_retrieve_body( $response );
 		if ( empty( $body ) ) {
 			return array();
 		}
@@ -1082,17 +1098,17 @@ class IFEPRO_Feed_API {
 			}
 
 			$normalized[] = array(
-				'id'             => $id,
+				'id'             => sanitize_text_field( (string) $id ),
 				'is_fb_event'    => $is_fb_event,
-				'name'           => $name,
-				'url'            => $url,
-				'start_local'    => $this->parse_ical_date( $start_raw ),
-				'end_local'      => $this->parse_ical_date( $end_raw ),
-				'location'       => $location,
-				'description'    => $description,
-				'organizer_name' => $organizer_name,
-				'organizer_url'  => $organizer_url,
-				'image_url'      => $image_url,
+				'name'           => sanitize_text_field( $name ),
+				'url'            => esc_url_raw( $url ),
+				'start_local'    => sanitize_text_field( $this->parse_ical_date( $start_raw ) ),
+				'end_local'      => sanitize_text_field( $this->parse_ical_date( $end_raw ) ),
+				'location'       => sanitize_text_field( $location ),
+				'description'    => wp_kses_post( $description ),
+				'organizer_name' => sanitize_text_field( $organizer_name ),
+				'organizer_url'  => esc_url_raw( $organizer_url ),
+				'image_url'      => esc_url_raw( $image_url ),
 			);
 		}
 
@@ -1271,28 +1287,33 @@ class IFEPRO_Feed_API {
 	// -------------------------------------------------------
 
 	public function getEventById( string $eventId ): array {
-		// Try GraphQL first (faster, less IP-ban risk)
+		$eventId = sanitize_text_field( $eventId );
+		if ( ! preg_match( '/^[a-zA-Z0-9_-]+$/', $eventId ) ) {
+			throw new \RuntimeException( 'Invalid Facebook event ID' );
+		}
+
+		// Try GraphQL first (faster, less IP-ban risk).
 		$graphql_url = 'https://www.facebook.com/api/graphql/';
-		$payload     = [
-			'variables' => json_encode( [ 'eventID' => $eventId, 'isCrawler' => false, 'scale' => 1 ] ),
+		$payload     = array(
+			'variables' => wp_json_encode( array( 'eventID' => $eventId, 'isCrawler' => false, 'scale' => 1 ) ),
 			'doc_id'    => '33843234555263685',
-		];
+		);
 
-		// phpcs:disable WordPress.WP.AlternativeFunctions.curl_curl_init, WordPress.WP.AlternativeFunctions.curl_curl_setopt_array, WordPress.WP.AlternativeFunctions.curl_curl_exec, WordPress.WP.AlternativeFunctions.curl_curl_getinfo
-		$ch = curl_init( $graphql_url );
-		curl_setopt_array( $ch, [
-			CURLOPT_POST           => true,
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_POSTFIELDS     => http_build_query( $payload ),
-			CURLOPT_HTTPHEADER     => [ 'Content-Type: application/x-www-form-urlencoded', 'User-Agent: Mozilla/5.0' ],
-			CURLOPT_SSL_VERIFYPEER => true,
-			CURLOPT_TIMEOUT        => 15,
-		] );
-		$response = curl_exec( $ch );
-		$httpCode = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
-		// phpcs:enable WordPress.WP.AlternativeFunctions.curl_curl_init, WordPress.WP.AlternativeFunctions.curl_curl_setopt_array, WordPress.WP.AlternativeFunctions.curl_curl_exec, WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+		$gql_response = wp_safe_remote_post(
+			$graphql_url,
+			array(
+				'timeout' => 20,
+				'headers' => array(
+					'Content-Type' => 'application/x-www-form-urlencoded',
+					'User-Agent'   => 'Mozilla/5.0',
+				),
+				'body'    => $payload,
+			)
+		);
+		$httpCode = ! is_wp_error( $gql_response ) ? wp_remote_retrieve_response_code( $gql_response ) : 0;
+		$response = ! is_wp_error( $gql_response ) ? wp_remote_retrieve_body( $gql_response ) : '';
 
-		if ( $httpCode === 200 && $response ) {
+		if ( 200 === $httpCode && $response ) {
 			$lines = explode( "\n", trim( $response ) );
 			$data  = json_decode( $lines[0], true );
 			$event = $data['data']['event'] ?? null;
@@ -1301,63 +1322,57 @@ class IFEPRO_Feed_API {
 				$start_ts        = $event['current_start_timestamp'] ?? $event['start_timestamp'] ?? null;
 				$end_ts          = $event['end_timestamp']           ?? $event['current_end_timestamp'] ?? null;
 				$event_place     = $event['event_place']             ?? null;
-				$cover_media     = $event['cover_media_renderer']    ?? [];
+				$cover_media     = $event['cover_media_renderer']    ?? array();
 				$cover_image_url = $this->extract_cover_image( $cover_media );
 
 				$is_online = ! empty( $event['is_online'] ) || ! empty( $event['is_online_or_detected_online'] );
 				if ( ! $is_online && ! empty( $event_place['name'] ) ) {
 					$lower_name = mb_strtolower( $event_place['name'], 'UTF-8' );
-					if ( strpos( $lower_name, 'online' ) !== false || strpos( $lower_name, 'ઓનલાઇન' ) !== false ) {
+					if ( false !== strpos( $lower_name, 'online' ) || false !== strpos( $lower_name, 'ઓનલાઇન' ) ) {
 						$is_online = true;
 					}
 				}
 
-				return [
+				return array(
 					'id'          => $eventId,
-					'name'        => $event['name'],
-					'start_date'  => $start_ts ? gmdate( 'Y-m-d H:i:s', $start_ts ) : null,
-					'end_date'    => $end_ts   ? gmdate( 'Y-m-d H:i:s', $end_ts )   : null,
+					'name'        => sanitize_text_field( (string) $event['name'] ),
+					'start_date'  => $start_ts ? gmdate( 'Y-m-d H:i:s', (int) $start_ts ) : null,
+					'end_date'    => $end_ts ? gmdate( 'Y-m-d H:i:s', (int) $end_ts ) : null,
 					'description' => null,
-					'cover_image' => $cover_image_url,
+					'cover_image' => $cover_image_url ? esc_url_raw( $cover_image_url ) : null,
 					'is_online'   => $is_online,
-					'place'       => [
-						'name'    => $event_place['name'] ?? $event_place['contextual_name'] ?? null,
-						'address' => $event_place['contextual_name'] ?? null,
+					'place'       => array(
+						'name'    => isset( $event_place['name'] ) ? sanitize_text_field( (string) $event_place['name'] ) : ( isset( $event_place['contextual_name'] ) ? sanitize_text_field( (string) $event_place['contextual_name'] ) : null ),
+						'address' => isset( $event_place['contextual_name'] ) ? sanitize_text_field( (string) $event_place['contextual_name'] ) : null,
 						'lat'     => $event_place['location']['latitude'] ?? null,
 						'lng'     => $event_place['location']['longitude'] ?? null,
-					],
-					'creator'     => [ 'id' => null, 'name' => null ],
-				];
+					),
+					'creator'     => array( 'id' => null, 'name' => null ),
+				);
 			}
 		}
 
-		// Fallback: HTML scraping via cURL with browser headers
-		$url = "https://www.facebook.com/events/{$eventId}/?locale=en_US";
-		$ch  = curl_init();
-		curl_setopt_array( $ch, array(
-			CURLOPT_URL            => $url,
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_TIMEOUT        => 15,
-			CURLOPT_CONNECTTIMEOUT => 10,
-			CURLOPT_FOLLOWLOCATION => true,
-			CURLOPT_ENCODING       => '',
-			CURLOPT_HTTPHEADER     => array(
-				'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-				'Accept-Language: en-US,en;q=0.9',
-				'Sec-Fetch-Dest: document',
-				'Sec-Fetch-Mode: navigate',
-				'Sec-Fetch-Site: none',
-				'Sec-Fetch-User: ?1',
-				'Upgrade-Insecure-Requests: 1',
-				'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-			),
-			CURLOPT_SSL_VERIFYPEER => false,
-			CURLOPT_SSL_VERIFYHOST => false,
-		) );
-
-		$html = curl_exec( $ch );
-		$code = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
-		if ( PHP_VERSION_ID < 80000 ) { @curl_close( $ch ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_close
+		// Fallback: HTML scraping via WordPress HTTP API with browser headers.
+		$url          = 'https://www.facebook.com/events/' . rawurlencode( $eventId ) . '/?locale=en_US';
+		$html_res     = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'     => 20,
+				'redirection' => 5,
+				'headers'     => array(
+					'Accept'                    => 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+					'Accept-Language'           => 'en-US,en;q=0.9',
+					'Sec-Fetch-Dest'            => 'document',
+					'Sec-Fetch-Mode'            => 'navigate',
+					'Sec-Fetch-Site'            => 'none',
+					'Sec-Fetch-User'            => '?1',
+					'Upgrade-Insecure-Requests' => '1',
+					'User-Agent'                => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+				),
+			)
+		);
+		$code = ! is_wp_error( $html_res ) ? wp_remote_retrieve_response_code( $html_res ) : 0;
+		$html = ! is_wp_error( $html_res ) ? wp_remote_retrieve_body( $html_res ) : '';
 
 		if ( ! $html || 200 !== $code ) {
 			throw new \RuntimeException( esc_html( "HTTP Error {$code} when fetching Facebook event {$eventId}" ) );
@@ -1408,25 +1423,25 @@ class IFEPRO_Feed_API {
 			}
 		}
 
-		return [
+		return array(
 			'id'          => $eventId,
-			'name'        => $this->findKey( $cover_data ?? [], 'name' ),
-			'start_date'  => $start_ts ? gmdate( 'Y-m-d H:i:s', $start_ts ) : null,
-			'end_date'    => $end_ts   ? gmdate( 'Y-m-d H:i:s', $end_ts )   : null,
-			'description' => $description['text'] ?? null,
-			'cover_image' => $cover_image_url,
+			'name'        => sanitize_text_field( (string) ( $this->findKey( $cover_data ?? array(), 'name' ) ?? '' ) ),
+			'start_date'  => $start_ts ? gmdate( 'Y-m-d H:i:s', (int) $start_ts ) : null,
+			'end_date'    => $end_ts ? gmdate( 'Y-m-d H:i:s', (int) $end_ts ) : null,
+			'description' => isset( $description['text'] ) ? wp_kses_post( (string) $description['text'] ) : null,
+			'cover_image' => $cover_image_url ? esc_url_raw( $cover_image_url ) : null,
 			'is_online'   => $is_online,
-			'place'       => [
-				'name'    => $event_place['name']              ?? $event_place['contextual_name'] ?? null,
-				'address' => $one_line_addr                    ?? null,
-				'lat'     => $event_place['location']['latitude']  ?? null,
+			'place'       => array(
+				'name'    => sanitize_text_field( (string) ( $event_place['name'] ?? $event_place['contextual_name'] ?? '' ) ) ?: null,
+				'address' => isset( $one_line_addr ) ? sanitize_text_field( (string) $one_line_addr ) : null,
+				'lat'     => $event_place['location']['latitude'] ?? null,
 				'lng'     => $event_place['location']['longitude'] ?? null,
-			],
-			'creator'     => [
-				'id'   => $creator['id']   ?? null,
-				'name' => $creator['name'] ?? null,
-			],
-		];
+			),
+			'creator'     => array(
+				'id'   => isset( $creator['id'] ) ? sanitize_text_field( (string) $creator['id'] ) : null,
+				'name' => isset( $creator['name'] ) ? sanitize_text_field( (string) $creator['name'] ) : null,
+			),
+		);
 	}
 
 	/**

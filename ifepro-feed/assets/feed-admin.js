@@ -204,6 +204,7 @@ jQuery(function ($) {
     var feedId = $('#post_ID').val() || 0;
 
     formData.push({ name: 'action', value: 'ifeprofeed_live_preview' });
+    formData.push({ name: 'nonce', value: ifeproFeedAdmin.nonce });
     formData.push({ name: 'feed_id', value: feedId });
     formData.push({ name: 'is_full_preview', value: isFullPreview ? 'true' : 'false' });
 
@@ -217,7 +218,9 @@ jQuery(function ($) {
 
           if (res.data.warning) {
             $('.ifeprofeed-auto-dismiss-notice').remove();
-            var warningNotice = $('<div class="notice notice-warning is-dismissible ifeprofeed-auto-dismiss-notice" style="margin: 10px 0; padding: 10px 15px; border-left: 4px solid #f59e0b; background: #fffbebf0; color: #92400e; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); font-size: 13px;"><p style="margin:0;"><strong>Notice:</strong> ' + res.data.warning + '</p></div>');
+            var warningNotice = $('<div class="notice notice-warning is-dismissible ifeprofeed-auto-dismiss-notice" style="margin: 10px 0; padding: 10px 15px; border-left: 4px solid #f59e0b; background: #fffbebf0; color: #92400e; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); font-size: 13px;"></div>');
+            var $noticeP = $('<p style="margin:0;"></p>').append($('<strong>').text('Notice: '), document.createTextNode(String(res.data.warning)));
+            warningNotice.append($noticeP);
             $containers.prepend(warningNotice);
             setTimeout(function() {
               warningNotice.fadeOut(500, function() { $(this).remove(); });
@@ -255,9 +258,9 @@ jQuery(function ($) {
             }
           });
         } else {
-          var errorMsg = res.data.message || 'Error loading preview';
-          var errHtml = '<div class="ifeprofeed-preview-error"><p>' + errorMsg + '</p></div>';
-          $containers.html(errHtml);
+          var errorMsg = (res.data && res.data.message) ? String(res.data.message) : 'Error loading preview';
+          var $errEl = $('<div class="ifeprofeed-preview-error"></div>').append($('<p></p>').text(errorMsg));
+          $containers.empty().append($errEl);
           
           if (errorMsg.indexOf("This content isn't available") !== -1 || errorMsg.indexOf("private") !== -1 || errorMsg.indexOf("restricted") !== -1) {
             var sourceType = $('input[name="_ifeprofeed_source_type"]:checked').val();

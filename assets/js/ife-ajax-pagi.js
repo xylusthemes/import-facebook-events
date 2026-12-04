@@ -17,8 +17,7 @@ jQuery(document).ready(function($){
             data: {
                 action: 'ife_load_paged_events',
                 atts: JSON.stringify(atts),
-                page: nextPage,
-                nonce: ife_ajax.nonce
+                page: nextPage
             },
             success: function(response){
                 if(response.success){
